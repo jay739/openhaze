@@ -4,7 +4,7 @@ Dims background windows so the one you're working in stands out. It's the
 Windows sibling of the Mac OpenHaze, and both are personal-use recreations of
 [HazeOver](https://hazeover.com). Designed with **dual-monitor setups** in mind.
 
-Single C# / WinForms app, about 2,100 lines, **zero dependencies**: it compiles
+Single C# / WinForms app, about 2,300 lines, **zero dependencies**: it compiles
 with the `csc.exe` that ships inside every Windows 10/11 install.
 
 ## Install
@@ -38,6 +38,7 @@ same zero-dependency path CI uses to build the release installer.
 | **Double-click** tray icon      | Toggle dimming on/off                        |
 | **Scroll wheel over** tray icon | Adjust intensity (5% per notch)              |
 | **Ctrl+Alt+H**                  | Toggle dimming (rebindable)                  |
+| **Hold Right Ctrl** on its own  | Reveal all windows until you let go          |
 | Click the desktop               | Haze fades out (configurable)                |
 
 ## The two-monitor modes (Settings → Monitors)
@@ -55,7 +56,19 @@ is selected, the same as **One focused monitor** would.
 
 Everything else is in Settings: intensity, fade duration, haze color and their
 dark-mode versions, active-window vs whole-app highlighting, desktop behavior,
-hotkeys, start-with-Windows, the daily update check, and the window theme.
+hold-to-reveal, hotkeys, start-with-Windows, the daily update check, and the
+window theme.
+
+## Hold to reveal
+
+Hold **Right Ctrl** on its own and the haze fades out of the way, so you can
+glance at the windows behind; let go and it comes back. It's the Windows
+version of holding Fn on the Mac, since Windows never sees the Fn key.
+
+Right Ctrl only counts when it's held by itself for about a quarter of a
+second. A quick tap, a shortcut like Ctrl+C, or a Ctrl+click never reveals
+anything, and pressing another key while revealed brings the haze straight
+back. It's on by default; turn it off under **Settings → Focus**.
 
 ## Light and dark mode
 
@@ -98,7 +111,7 @@ and dims everything on the interactive desktop until control returns.
 ## Files
 
 ```
-NativeMethods.cs    Win32 interop (z-order, WinEvent hook, hotkeys, mouse hook, dark title bar)
+NativeMethods.cs    Win32 interop (z-order, WinEvent hook, hotkeys, mouse and keyboard hooks, dark title bar)
 OpenHaze.cs         settings, engine (per-monitor planning, crossfade), tray UI, hotkeys
 SettingsForm.cs     settings window, light and dark
 UpdateChecker.cs    asks GitHub for the newest release (notify only, never downloads)
@@ -121,6 +134,9 @@ Settings are stored at `%APPDATA%\OpenHaze\settings.txt`.
 - Windows of elevated (admin) apps may resist z-order placement; if dimming
   misbehaves around an admin tool, run OpenHaze as administrator too. This is
   separate from the UAC consent prompt itself, which is handled (see above).
+- While an elevated (admin) window has focus, Windows keeps key presses from
+  OpenHaze, so holding Right Ctrl there doesn't reveal. If you let go of Right
+  Ctrl over such a window during a reveal, the haze still comes back.
 - The tray menu stays light when Windows is in dark mode; only the Settings
   window follows it (see [Light and dark mode](#light-and-dark-mode)).
 
