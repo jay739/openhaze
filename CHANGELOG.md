@@ -2,6 +2,13 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.5.0] - 2026-11-28
+
+OpenHaze for Windows can now reveal every window while you hold a key, as the Mac app does with Fn.
+
+- **Hold Right Ctrl to reveal on Windows.** Hold Right Ctrl on its own and the haze fades out of the way, so you can see the windows behind; let go and it comes back. A quick tap, a shortcut such as Ctrl+C, or a Ctrl+click never reveals anything, and pressing another key during a reveal brings the haze straight back. It is on by default and can be turned off under Settings → Focus. While an admin window has focus, Windows keeps the key from OpenHaze, so the reveal does not work there.
+- Two hints in the Windows Settings window that were cut off at the right edge, the shortcut hint and the two-monitor tip, now wrap and read in full.
+
 ## [0.4.0] - 2026-11-20
 
 OpenHaze for Windows now follows light and dark mode, as the Mac app does.
