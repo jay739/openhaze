@@ -750,8 +750,9 @@ namespace OpenHaze
         private ToolStripMenuItem updateItem;
         private ToolStripSeparator updateSeparator;
         private readonly FormsTimer updateTimer;
-        private string updatePage;
+        private ReleaseInfo availableRelease;         // the newer release a check found, or null
         private bool updateCheckRunning;
+        private bool updateDownloading;
 
         private const int FirstUpdateCheckMs = 10 * 1000;
         private const int UpdateCheckIntervalMs = 24 * 60 * 60 * 1000;
@@ -772,7 +773,7 @@ namespace OpenHaze
             tray.Visible = true;
             tray.MouseUp += OnTrayMouseUp;
             tray.DoubleClick += delegate { ToggleEnabled(); };
-            tray.BalloonTipClicked += delegate { OpenUpdatePage(); };
+            tray.BalloonTipClicked += delegate { OfferUpdate(); };
 
             // Ask GitHub for a newer release shortly after startup, then daily.
             updateTimer = new FormsTimer();
@@ -812,7 +813,7 @@ namespace OpenHaze
             updateItem = new ToolStripMenuItem();
             updateItem.Font = new Font(updateItem.Font, FontStyle.Bold);
             updateItem.Visible = false;
-            updateItem.Click += delegate { OpenUpdatePage(); };
+            updateItem.Click += delegate { OfferUpdate(); };
             m.Items.Add(updateItem);
             updateSeparator = new ToolStripSeparator();
             updateSeparator.Visible = false;
@@ -933,6 +934,14 @@ namespace OpenHaze
 
         private void CheckForUpdates(bool userAsked)
         {
+            if (updateDownloading)
+            {
+                if (userAsked)
+                    MessageBox.Show("OpenHaze is already downloading an update. It will close and update " +
+                        "itself when the download finishes.", "OpenHaze", MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                return;
+            }
             if (updateCheckRunning) return;
             updateCheckRunning = true;
             string current = Application.ProductVersion;
@@ -959,6 +968,7 @@ namespace OpenHaze
             }
 
             bool newer = UpdateChecker.IsNewer(latest.Tag, current);
+            availableRelease = newer ? latest : null;
             updateItem.Visible = newer;
             updateSeparator.Visible = newer;
             if (!newer)
@@ -969,29 +979,162 @@ namespace OpenHaze
                 return;
             }
 
-            updatePage = latest.PageUrl;
             updateItem.Text = string.Format("Update available: {0}…", latest.Tag);
             if (userAsked)
-            {
-                var answer = MessageBox.Show(
-                    string.Format("OpenHaze {0} is available. You have {1}.\n\nOpen the download page?",
-                        latest.Tag, current),
-                    "OpenHaze", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (answer == DialogResult.Yes) OpenUpdatePage();
-            }
+                OfferUpdate();
             else if (settings.UpdateNotifiedTag != latest.Tag)
             {
                 // Announce each release once; the menu item stays until the user updates.
                 settings.UpdateNotifiedTag = latest.Tag;
                 settings.Save();
                 tray.ShowBalloonTip(10000, string.Format("OpenHaze {0} is available", latest.Tag),
-                    "Click here, or use the tray menu, to open the download page.", ToolTipIcon.Info);
+                    CanUpdateInPlace(latest)
+                        ? "Click here, or use the tray menu, to install it."
+                        : "Click here, or use the tray menu, to open the download page.",
+                    ToolTipIcon.Info);
             }
+        }
+
+        // Asks whether to install the newer release now. A copy that can't update
+        // itself (see CanUpdateInPlace) is offered the release page instead.
+        private void OfferUpdate()
+        {
+            ReleaseInfo release = availableRelease;
+            if (updateDownloading) return;
+            if (release == null)
+            {
+                OpenUpdatePage();
+                return;
+            }
+            string current = Application.ProductVersion;
+            if (CanUpdateInPlace(release))
+            {
+                var answer = MessageBox.Show(string.Format(
+                    "OpenHaze {0} is available. You have {1}.\n\n" +
+                    "Install it now? OpenHaze will download it, close, update and start again.",
+                    release.Tag, current), "OpenHaze", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (answer == DialogResult.Yes) DownloadAndInstall(release);
+            }
+            else
+            {
+                var answer = MessageBox.Show(string.Format(
+                    "OpenHaze {0} is available. You have {1}.\n\nOpen the download page?",
+                    release.Tag, current), "OpenHaze", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (answer == DialogResult.Yes) OpenUpdatePage();
+            }
+        }
+
+        // An update can be installed from here only when the release has an
+        // installer OpenHaze will download and this exe is the installed copy.
+        private static bool CanUpdateInPlace(ReleaseInfo release)
+        {
+            return release.CanInstall && IsInstalledCopy(Application.ExecutablePath);
+        }
+
+        // Must match AppId in installer.iss; Inno Setup records a per-user
+        // install under this key, including the folder it installed to.
+        private const string UninstallKey =
+            @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{CC44C3A5-153D-496D-AD3F-B81B247C68DD}_is1";
+
+        // True when exePath is in the folder the installer put OpenHaze in, so the
+        // next installer replaces it. A copy built with build.bat and run from
+        // its own folder is not, and installing would only add a second copy.
+        private static bool IsInstalledCopy(string exePath)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(UninstallKey))
+                {
+                    string location = key == null ? null : key.GetValue("InstallLocation") as string;
+                    if (string.IsNullOrEmpty(location)) return false;
+                    string installed = Path.GetFullPath(location).TrimEnd('\\');
+                    string running = Path.GetDirectoryName(Path.GetFullPath(exePath));
+                    return string.Equals(installed, running, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (System.Security.SecurityException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+            catch (IOException) { return false; }
+            catch (ArgumentException) { return false; }      // a malformed path in the registry
+            catch (NotSupportedException) { return false; }
+        }
+
+        // Downloads the installer off the UI thread, showing progress on the menu
+        // item, then runs it. Any failure explains itself and offers the release page.
+        private void DownloadAndInstall(ReleaseInfo release)
+        {
+            if (updateDownloading) return;
+            updateDownloading = true;
+            updateItem.Enabled = false;
+            updateItem.Text = string.Format("Downloading {0}…", release.Tag);
+            tray.ShowBalloonTip(5000, string.Format("Downloading OpenHaze {0}", release.Tag),
+                "OpenHaze will close, update and start again when the download finishes.", ToolTipIcon.Info);
+            string current = Application.ProductVersion;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string installer = null;
+                UpdateDownloadException failure = null;
+                try
+                {
+                    installer = UpdateChecker.DownloadInstaller(release, current, delegate(int percent)
+                    {
+                        ui.Post(delegate
+                        {
+                            if (updateDownloading)
+                                updateItem.Text = string.Format("Downloading {0}… {1}%", release.Tag, percent);
+                        }, null);
+                    });
+                }
+                catch (UpdateDownloadException e) { failure = e; }
+                ui.Post(delegate { OnDownloadFinished(release, installer, failure); }, null);
+            });
+        }
+
+        private void OnDownloadFinished(ReleaseInfo release, string installer, UpdateDownloadException failure)
+        {
+            updateDownloading = false;
+            updateItem.Enabled = true;
+            updateItem.Text = string.Format("Update available: {0}…", release.Tag);
+            if (failure != null)
+            {
+                OfferReleasePage(failure.Message);
+                return;
+            }
+            RunInstaller(installer);
+        }
+
+        // Starts the downloaded installer and closes OpenHaze so Setup can replace
+        // it. /SILENT shows only Setup's progress window; any error Setup hits
+        // still appears, because message boxes are not suppressed. It goes
+        // through the shell so Setup inherits none of OpenHaze's handles, which
+        // could otherwise keep the single-instance mutex alive past this exit.
+        private void RunInstaller(string installer)
+        {
+            try
+            {
+                var start = new System.Diagnostics.ProcessStartInfo(installer, "/SILENT /NORESTART");
+                start.UseShellExecute = true;
+                System.Diagnostics.Process.Start(start);
+            }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                OfferReleasePage(string.Format("Windows couldn't start the downloaded installer ({0}). You can " +
+                    "run it yourself from {1}, or download it again from the release page.", e.Message, installer));
+                return;
+            }
+            ExitThread();
+        }
+
+        private void OfferReleasePage(string message)
+        {
+            var answer = MessageBox.Show(message + "\n\nOpen the download page?", "OpenHaze",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (answer == DialogResult.Yes) OpenUpdatePage();
         }
 
         private void OpenUpdatePage()
         {
-            string url = updatePage ?? UpdateChecker.ReleasesPage;
+            string url = availableRelease != null ? availableRelease.PageUrl : UpdateChecker.ReleasesPage;
             try { System.Diagnostics.Process.Start(url); }
             catch (System.ComponentModel.Win32Exception)
             {
