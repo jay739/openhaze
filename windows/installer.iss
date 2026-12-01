@@ -52,6 +52,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\OpenHaze.exe"; Description: "Launch OpenHaze"; Flags: nowait postinstall skipifsilent
+; OpenHaze updates itself by running this installer with /SILENT, which shows
+; no Finished page and so never reaches the entry above. Start the new version
+; here instead, so the tray icon comes back after an update.
+Filename: "{app}\OpenHaze.exe"; Flags: nowait skipifnotsilent
 
 [Code]
 // A per-user install cannot replace a running OpenHaze.exe, and cannot defer
