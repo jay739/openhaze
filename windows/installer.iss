@@ -52,9 +52,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\OpenHaze.exe"; Description: "Launch OpenHaze"; Flags: nowait postinstall skipifsilent
-; OpenHaze updates itself by running this installer with /SILENT, which shows
-; no Finished page and so never reaches the entry above. Start the new version
-; here instead, so the tray icon comes back after an update.
+; OpenHaze updates itself by running this installer with /SILENT, and the
+; entry above is skipped then because of its skipifsilent flag. This entry
+; starts the new version instead, so the tray icon comes back after an update.
+; skipifnotsilent keeps it out of normal installs, which have the checkbox.
 Filename: "{app}\OpenHaze.exe"; Flags: nowait skipifnotsilent
 
 [Code]
