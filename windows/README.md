@@ -4,7 +4,7 @@ Dims background windows so the one you're working in stands out. It's the
 Windows sibling of the Mac OpenHaze, and both are personal-use recreations of
 [HazeOver](https://hazeover.com). Designed with **dual-monitor setups** in mind.
 
-Single C# / WinForms app, about 2,300 lines, **zero dependencies**: it compiles
+Single C# / WinForms app, about 2,700 lines, **zero dependencies**: it compiles
 with the `csc.exe` that ships inside every Windows 10/11 install.
 
 ## Install
@@ -91,6 +91,38 @@ haze's dark-mode values always follow Windows. The tray menu stays light, and
 so do the color picker and pop-up messages such as About, which are Windows'
 own dialogs.
 
+## Updates
+
+Once a day OpenHaze asks GitHub whether a newer release is out. If one is, a
+balloon says so once and the tray menu gets an **Update available** item.
+**Check for updates…** in the tray menu checks right away, and the daily check
+can be turned off under **Settings → System**.
+
+Choosing the update asks whether to install it. Say yes and OpenHaze downloads
+the new installer, showing its progress in the tray menu, then closes, installs
+it silently and starts again on the new version. Nothing is downloaded until
+you say yes.
+
+Before it runs the installer, OpenHaze checks that it is the file published
+with that release in this repository (`OpenHaze-<version>-Setup.exe`, fully
+uploaded, under `https://github.com/jay739/openhaze/releases/download/`) and
+that its size and SHA-256 match the release's `SHA256SUMS.txt`. A download
+that doesn't match is deleted, never run. If anything goes wrong, OpenHaze says
+what happened and offers the release page instead.
+
+A few things to know:
+
+- Updating from inside the app starts with 0.6.0. Older versions open the
+  release page, so install 0.6.0 from there once.
+- A copy built with `build.bat` always gets the release page, because
+  installing would add a second copy instead of updating it.
+- The checksum comes from the same release as the installer, so it proves the
+  download is complete and unchanged, not that the release itself is genuine.
+  OpenHaze isn't code-signed, which is also why SmartScreen warns on first
+  install.
+- Downloaded installers stay in `%TEMP%\OpenHaze-update`. Delete the folder
+  whenever you like.
+
 ## How it works
 
 Per monitor, two borderless, click-through, never-activated layered windows act
@@ -114,7 +146,7 @@ and dims everything on the interactive desktop until control returns.
 NativeMethods.cs    Win32 interop (z-order, WinEvent hook, hotkeys, mouse and keyboard hooks, dark title bar)
 OpenHaze.cs         settings, engine (per-monitor planning, crossfade), tray UI, hotkeys
 SettingsForm.cs     settings window, light and dark
-UpdateChecker.cs    asks GitHub for the newest release (notify only, never downloads)
+UpdateChecker.cs    finds the newest release on GitHub, downloads and verifies its installer
 app.manifest        Per-Monitor-V2 DPI awareness (mixed-DPI dual monitors)
 build.bat           compiles with Windows' built-in csc.exe
 test.bat            compiles and runs tests/UpdateCheckerTests.cs the same way
@@ -143,7 +175,8 @@ Settings are stored at `%APPDATA%\OpenHaze\settings.txt`.
 ## Uninstall
 
 Installed via the Setup.exe: Settings → Apps → OpenHaze → Uninstall (it also
-unregisters "start with Windows" for you).
+unregisters "start with Windows" for you). Downloaded updates in
+`%TEMP%\OpenHaze-update` stay behind; delete that folder too if you like.
 
 Built yourself via `build.bat`: Tray → Exit, delete the folder, and untick
 "Start with Windows" first (or remove the `OpenHaze` value under
