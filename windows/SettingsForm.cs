@@ -461,7 +461,8 @@ namespace OpenHaze
             startupBox.CheckedChanged += delegate { SetStartup(startupBox.Checked); };
             g.Controls.Add(startupBox);
 
-            // Notify-only: it opens the release page, never downloads anything.
+            // The daily check only announces a newer release. Installing it always
+            // waits for the user to say yes (TrayContext.OfferUpdate).
             updatesBox = new CheckBox();
             updatesBox.Text = "Check GitHub for a new version once a day";
             updatesBox.Location = new Point(14, 48);

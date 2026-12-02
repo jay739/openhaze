@@ -16,7 +16,7 @@ Both implementations are small, dependency-free, and native:
 
 |             | macOS                               | Windows                              |
 | ----------- | ----------------------------------- | ------------------------------------ |
-| Code        | Swift + AppKit, ~2,100 lines        | C# + WinForms, ~2,300 lines          |
+| Code        | Swift + AppKit, ~2,100 lines        | C# + WinForms, ~2,700 lines          |
 | Builds with | plain Command Line Tools (`swiftc`) | the `csc.exe` bundled inside Windows |
 | Get started | [`macos/`](macos/)                  | [`windows/`](windows/)               |
 
@@ -31,8 +31,12 @@ Both implementations are small, dependency-free, and native:
 - Hold a key to reveal every window, and let go to bring the haze back: Fn on macOS, Right Ctrl held on its own on Windows
 - Custom haze color, desktop-click reveal, launch at login
 - Light and dark mode: an optional second intensity and haze color for when the system is in dark mode, since a dark desktop needs a lighter haze. The settings window follows the system theme, and on Windows it can also stay Light or Dark
-- New-version notice: once a day OpenHaze asks GitHub for the latest release and offers to open its download page. It never downloads or installs anything itself, and you can turn it off in Settings
+- Update checks: once a day OpenHaze asks GitHub for the latest release. On Windows it can then download the new installer, check it against the checksums published with the release, and update itself once you say yes; on macOS it offers to open the download page. The daily check can be turned off in Settings
 - macOS extras: AppleScript + `openhaze://` URL scheme automation
+
+## Roadmap
+
+Planned and known work is tracked in [BACKLOG.md](BACKLOG.md), ordered by impact.
 
 ## Install
 
