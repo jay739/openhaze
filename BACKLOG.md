@@ -22,9 +22,9 @@ Work on OpenHaze that is understood well enough to start without digging back th
 
 - **Status:** open
 - **Size:** S
-- **Touches:** `windows/OpenHaze.cs` (`TrayContext.CheckForUpdates`, `OnUpdateCheckFinished`), `macos/Sources/OpenHaze/StatusItemController.swift` (`checkForUpdates`, `offerUpdate`)
-- **Why:** the version comparison and parsing are covered by `windows/test.bat` and `macos/test.sh`, and both platforms were run against GitHub, but the menu item, the Windows balloon and the macOS alert have not been looked at.
-- **Done when:** a build stamped older than the latest release (`OPENHAZE_VERSION=0.2.9` for `build.bat`, or `CFBundleShortVersionString` 0.2.9 in `macos/Support/Info.plist`) shows "Update available" in the menu and one notice that opens the release page, and "Check for updates" on a current build says it is up to date.
+- **Touches:** `windows/OpenHaze.cs` (`TrayContext.CheckForUpdates`, `OnUpdateCheckFinished`, `OfferUpdate`, `DownloadAndInstall`), `macos/Sources/OpenHaze/StatusItemController.swift` (`checkForUpdates`, `offerUpdate`)
+- **Why:** the version comparison and parsing are covered by `windows/test.bat` and `macos/test.sh`, and both platforms were run against GitHub, but the menu item, the Windows balloon, the install prompt and the macOS alert have not been looked at.
+- **Done when:** a build stamped older than the latest release (`OPENHAZE_VERSION=0.2.9` for `build.bat`, or `CFBundleShortVersionString` 0.2.9 in `macos/Support/Info.plist`) shows "Update available" in the menu and one notice that leads to the release page, "Check for updates" on a current build says it is up to date, and an installed Windows copy that is behind the latest release offers to install it, shows the download progress in the tray menu, and comes back on the new version.
 
 ## B-4: Move off hdiutil before macOS drops it
 
@@ -34,6 +34,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** macOS 27 warns that `hdiutil create`, `attach`, `convert` and `imageinfo` are deprecated in favour of `diskutil image`. If a later macOS or runner image removes them, release packaging breaks on the tag push. Risk: changing the tool changes how the image is written, so a careless switch can quietly lose the Finder layout or the signature check.
 - **Done when:** packaging runs without hdiutil (or dmgbuild gains a `diskutil image` backend and the pin is bumped), and the window layout and `codesign --verify --deep --strict` still pass.
 
+## B-10: Install updates from inside the Mac app
+
+- **Status:** open
+- **Size:** L
+- **Touches:** `macos/Sources/OpenHaze/UpdateChecker.swift`, `macos/Sources/OpenHaze/StatusItemController.swift` (`offerUpdate`, `openUpdatePage`), `macos/Sources/OpenHaze/PreferencesWindow.swift` (the "never downloads or installs" note), `macos/README.md`
+- **Why:** from 0.6.0 the Windows app updates itself, while the Mac app still sends people to the release page to download and drag in a new disk image. Risk: the app is ad-hoc signed, and a rebuilt copy loses its Accessibility grant (see `macos/README.md`), so an update that installs itself without saying so would leave OpenHaze running without that access.
+- **Done when:** the Mac app downloads the new disk image only after a yes, runs it only if its size and SHA-256 match the release, replaces itself and starts again, and tells the user how to grant Accessibility again if the update lost it.
+
 ## B-6: Clear the Swift compiler warnings in the settings window
 
 - **Status:** open
@@ -41,6 +49,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Touches:** `macos/Sources/OpenHaze/PreferencesWindow.swift` (the `Timer.publish(...).autoconnect()` property in `GeneralTab`, the `[weak copiedBox]` capture in `CodeRow`)
 - **Why:** Swift 6.4 warns about both. Under a stricter language mode they can become errors and stop the build.
 - **Done when:** `./build.sh` on the newest Xcode prints no warnings.
+
+## B-9: Clear out downloaded Windows installers
+
+- **Status:** open
+- **Size:** XS
+- **Touches:** `windows/UpdateChecker.cs` (`DownloadInstaller`, `DownloadFolder`), `windows/installer.iss` (a new `[UninstallDelete]` entry)
+- **Why:** once in-app updates ship, each update leaves its verified `OpenHaze-x.y.z-Setup.exe` (about 2 MB) in `%TEMP%\OpenHaze-update`, and nothing removes it. Windows does not empty the temp folder on restart, and Storage Sense, when it is on, cleans it by default only when the disk runs low, so the installers pile up one per release and outlive an uninstall. Every update downloads afresh and never reuses an old file, so this is tidiness, not a fault.
+- **Done when:** after a second in-app update the folder holds only that update's installer, and uninstalling OpenHaze removes the folder.
 
 ## B-7: Clean the remaining em dashes
 

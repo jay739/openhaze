@@ -2,6 +2,15 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.6.0] - 2026-12-02
+
+OpenHaze for Windows can now update itself from the tray, instead of sending you to the release page.
+
+- **Install updates from the tray on Windows.** When a newer release is out, the balloon, the "Update available" item and "Check for updates" all ask whether to install it. Say yes and OpenHaze downloads the installer with its progress in the tray menu, closes, updates and starts again on the new version. Nothing is downloaded until you say yes.
+- **Every download is checked before it runs.** OpenHaze takes only the installer published with that release in this repository, and runs it only if its size and SHA-256 match what the release lists. A file that doesn't match is deleted. If anything goes wrong, OpenHaze says what happened and offers the release page instead.
+- **Install 0.6.0 from the release page once.** Updating from inside the app starts with this version, so 0.5.0 and older still open the release page. A copy built with `build.bat` always does, because installing would add a second copy instead of updating it.
+- The Mac app is unchanged: it still tells you about a new release and opens the release page.
+
 ## [0.5.0] - 2026-11-28
 
 OpenHaze for Windows can now reveal every window while you hold a key, as the Mac app does with Fn.
