@@ -29,7 +29,7 @@ echo Compiling OpenHaze %OPENHAZE_VERSION%...
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
     /r:System.Runtime.Serialization.dll ^
     /out:OpenHaze.exe ^
-    NativeMethods.cs OpenHaze.cs SettingsForm.cs UpdateChecker.cs Version.g.cs
+    NativeMethods.cs OpenHaze.cs RemoteCommand.cs SettingsForm.cs UpdateChecker.cs Version.g.cs
 
 if errorlevel 1 (
     echo.
