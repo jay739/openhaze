@@ -274,8 +274,9 @@ namespace OpenHaze
         // Downloads the release's installer into DownloadFolder and returns its
         // path. The file is kept only if it is the size GitHub reported and its
         // SHA-256 matches the one in the release's SHA256SUMS.txt; otherwise it is
-        // deleted and an UpdateDownloadException says why. progress gets 0 to 100
-        // on the downloading thread. Blocks until the download ends, so call it
+        // deleted and an UpdateDownloadException says why. Installers left by
+        // earlier updates are deleted once the new one is kept. progress gets 0 to
+        // 100 on the downloading thread. Blocks until the download ends, so call it
         // off the UI thread.
         public static string DownloadInstaller(ReleaseInfo release, string currentVersion, Action<int> progress)
         {
@@ -295,6 +296,7 @@ namespace OpenHaze
                     SaveVerified(body, release.InstallerSize, expected, path, progress);
             }
             catch (WebException e) { throw DownloadFailed(e); }
+            DeleteOtherInstallers(DownloadFolder, release.InstallerName);
             return path;
         }
 
@@ -407,6 +409,21 @@ namespace OpenHaze
             try { action(); }
             catch (IOException e) { throw new UpdateSaveFailedException(folder, e); }
             catch (UnauthorizedAccessException e) { throw new UpdateSaveFailedException(folder, e); }
+        }
+
+        // Deletes every OpenHaze installer in folder except keep, and any partial
+        // download, so updates don't pile up. A file that can't be deleted, such as
+        // one still running, is skipped: clearing up must never stop an update.
+        // Public so the tests can run it on a folder of their own.
+        public static void DeleteOtherInstallers(string folder, string keep)
+        {
+            string[] files;
+            try { files = Directory.GetFiles(folder, "OpenHaze-*-Setup.exe*"); }
+            catch (IOException) { return; }
+            catch (UnauthorizedAccessException) { return; }
+            foreach (string file in files)
+                if (!string.Equals(Path.GetFileName(file), keep, StringComparison.OrdinalIgnoreCase))
+                    DeleteQuietly(file);
         }
 
         private static void DeleteQuietly(string path)

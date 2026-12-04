@@ -120,8 +120,9 @@ A few things to know:
   download is complete and unchanged, not that the release itself is genuine.
   OpenHaze isn't code-signed, which is also why SmartScreen warns on first
   install.
-- Downloaded installers stay in `%TEMP%\OpenHaze-update`. Delete the folder
-  whenever you like.
+- The last installer it downloaded stays in `%TEMP%\OpenHaze-update` until the
+  next update replaces it or you uninstall OpenHaze. Delete the folder whenever
+  you like.
 
 ## How it works
 
@@ -175,8 +176,7 @@ Settings are stored at `%APPDATA%\OpenHaze\settings.txt`.
 ## Uninstall
 
 Installed via the Setup.exe: Settings → Apps → OpenHaze → Uninstall (it also
-unregisters "start with Windows" for you). Downloaded updates in
-`%TEMP%\OpenHaze-update` stay behind; delete that folder too if you like.
+unregisters "start with Windows" and removes downloaded updates for you).
 
 Built yourself via `build.bat`: Tray → Exit, delete the folder, and untick
 "Start with Windows" first (or remove the `OpenHaze` value under
