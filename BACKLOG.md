@@ -34,6 +34,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** macOS 27 warns that `hdiutil create`, `attach`, `convert` and `imageinfo` are deprecated in favour of `diskutil image`. If a later macOS or runner image removes them, release packaging breaks on the tag push. Risk: changing the tool changes how the image is written, so a careless switch can quietly lose the Finder layout or the signature check.
 - **Done when:** packaging runs without hdiutil (or dmgbuild gains a `diskutil image` backend and the pin is bumped), and the window layout and `codesign --verify --deep --strict` still pass.
 
+## B-11: Control OpenHaze from scripts on Windows
+
+- **Status:** open
+- **Size:** M
+- **Touches:** `windows/OpenHaze.cs` (`Program.Main`, where a second copy only says "already running"; `HotkeyWindow.WndProc`; `TrayContext`), `windows/installer.iss` (`[Registry]`, for the link), `windows/README.md`, `README.md` (the "macOS extras" bullet). The Mac version to match is `handle(_:)` in `macos/Sources/OpenHaze/AppDelegate.swift`.
+- **Why:** the Mac app can be driven by AppleScript and `openhaze://` links, while on Windows only the tray, the Settings window and the hotkeys can change anything, so a script or a scheduled task can't turn the haze off. It is the main gap between the two apps. Risk: once the link is registered, a web page can try to open one, so a link must never do more than the four commands below.
+- **Done when:** `OpenHaze.exe` with an on, off, toggle or intensity command, and the links `openhaze://on`, `openhaze://off`, `openhaze://toggle` and `openhaze://intensity?value=60`, change the running copy without opening a window or adding a second tray icon; a command sent while OpenHaze is closed starts it first; an unknown command or a bad value changes nothing; and uninstalling removes the link.
+
 ## B-10: Install updates from inside the Mac app
 
 - **Status:** open
@@ -52,7 +60,7 @@ Work on OpenHaze that is understood well enough to start without digging back th
 
 ## B-9: Clear out downloaded Windows installers
 
-- **Status:** open
+- **Status:** done, waiting for the next release
 - **Size:** XS
 - **Touches:** `windows/UpdateChecker.cs` (`DownloadInstaller`, `DownloadFolder`), `windows/installer.iss` (a new `[UninstallDelete]` entry)
 - **Why:** once in-app updates ship, each update leaves its verified `OpenHaze-x.y.z-Setup.exe` (about 2 MB) in `%TEMP%\OpenHaze-update`, and nothing removes it. Windows does not empty the temp folder on restart, and Storage Sense, when it is on, cleans it by default only when the disk runs low, so the installers pile up one per release and outlive an uninstall. Every update downloads afresh and never reuses an old file, so this is tidiness, not a fault.

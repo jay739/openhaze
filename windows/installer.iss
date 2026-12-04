@@ -58,6 +58,11 @@ Filename: "{app}\OpenHaze.exe"; Description: "Launch OpenHaze"; Flags: nowait po
 ; skipifnotsilent keeps it out of normal installs, which have the checkbox.
 Filename: "{app}\OpenHaze.exe"; Flags: nowait skipifnotsilent
 
+[UninstallDelete]
+; The installers OpenHaze downloads for its own updates (DownloadFolder in
+; UpdateChecker.cs). Setup didn't install them, so the uninstaller has to be told.
+Type: filesandordirs; Name: "{%TEMP}\OpenHaze-update"
+
 [Code]
 // A per-user install cannot replace a running OpenHaze.exe, and cannot defer
 // that to a restart either, so "Do not close the applications" could only end

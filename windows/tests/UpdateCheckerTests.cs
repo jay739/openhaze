@@ -150,6 +150,26 @@ namespace OpenHaze
                 UpdateChecker.SaveVerified(new MemoryStream(data), data.Length, good, older, null);
                 Expect("a verified download replaces an earlier one",
                     File.ReadAllText(older) == "stand-in for an installer");
+
+                string updates = Path.Combine(dir, "updates");
+                Directory.CreateDirectory(updates);
+                foreach (string name in new[] { "OpenHaze-0.6.0-Setup.exe", "OpenHaze-0.7.0-Setup.exe.partial",
+                                                "OpenHaze-0.8.0-Setup.exe", "notes.txt" })
+                    File.WriteAllText(Path.Combine(updates, name), name);
+                string inUse = Path.Combine(updates, "OpenHaze-0.5.0-Setup.exe");
+                using (new FileStream(inUse, FileMode.Create, FileAccess.Write, FileShare.None))
+                    UpdateChecker.DeleteOtherInstallers(updates, "OpenHaze-0.8.0-Setup.exe");
+                Expect("older installers and partial downloads are deleted",
+                    !File.Exists(Path.Combine(updates, "OpenHaze-0.6.0-Setup.exe")) &&
+                    !File.Exists(Path.Combine(updates, "OpenHaze-0.7.0-Setup.exe.partial")));
+                Expect("the new installer and other files are kept",
+                    File.Exists(Path.Combine(updates, "OpenHaze-0.8.0-Setup.exe")) &&
+                    File.Exists(Path.Combine(updates, "notes.txt")));
+                Expect("an installer in use is skipped without an error", File.Exists(inUse));
+                UpdateChecker.DeleteOtherInstallers(updates, "OpenHaze-0.8.0-Setup.exe");
+                Expect("an installer that was in use is deleted the next time", !File.Exists(inUse));
+                UpdateChecker.DeleteOtherInstallers(Path.Combine(dir, "missing"), "OpenHaze-0.8.0-Setup.exe");
+                Expect("a missing folder is not an error", true);
             }
             finally
             {
