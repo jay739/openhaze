@@ -4,7 +4,7 @@ Dims background windows so the one you're working in stands out. It's the
 Windows sibling of the Mac OpenHaze, and both are personal-use recreations of
 [HazeOver](https://hazeover.com). Designed with **dual-monitor setups** in mind.
 
-Single C# / WinForms app, about 2,700 lines, **zero dependencies**: it compiles
+Single C# / WinForms app, about 3,000 lines, **zero dependencies**: it compiles
 with the `csc.exe` that ships inside every Windows 10/11 install.
 
 ## Install
@@ -124,6 +124,64 @@ A few things to know:
   next update replaces it or you uninstall OpenHaze. Delete the folder whenever
   you like.
 
+## Scripts and links
+
+`OpenHaze.exe` takes one command at a time and hands it to the copy in the
+tray, which carries it out without opening a window. If OpenHaze isn't
+running, the command starts it with the change already made.
+
+| Command                     | What it does                                      |
+| --------------------------- | ------------------------------------------------- |
+| `OpenHaze.exe on`           | Turns the haze on                                 |
+| `OpenHaze.exe off`          | Turns the haze off                                |
+| `OpenHaze.exe toggle`       | Turns the haze off if it's on, and on if it's off |
+| `OpenHaze.exe intensity 60` | Sets the intensity, a whole number from 0 to 100  |
+
+The intensity is a percentage, so `intensity 1` means 1%. While the dark-mode
+values are in effect it sets those, the same as the tray slider. Anything else,
+such as `intensity 0.6` or two commands at once, is refused and changes
+nothing.
+
+The installer puts OpenHaze in `%LOCALAPPDATA%\Programs\OpenHaze`, which isn't
+on the `PATH`, so scripts need the full path. A batch file waits for each
+command and finds the result in `%errorlevel%`:
+
+```bat
+"%LOCALAPPDATA%\Programs\OpenHaze\OpenHaze.exe" off
+if errorlevel 1 echo OpenHaze didn't turn off
+```
+
+| Exit code | Meaning                                                       |
+| --------- | ------------------------------------------------------------- |
+| 0         | Done                                                          |
+| 1         | OpenHaze couldn't be started, or is running but didn't answer |
+| 2         | The command wasn't understood, so nothing changed             |
+
+When a command fails, OpenHaze writes the reason to the script's error output,
+or to the console it was run from.
+
+Typed at a prompt, a command returns before OpenHaze has finished, and the
+exit code is lost. In a Command Prompt, use `start /wait "" "<path>" off`
+followed by `echo %errorlevel%`. In Windows PowerShell, pipe the command to
+`Out-Null`, which makes PowerShell wait and set `$LASTEXITCODE`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\OpenHaze\OpenHaze.exe" intensity 40 | Out-Null
+$LASTEXITCODE
+```
+
+The installer also registers the `openhaze://` links the Mac app understands:
+`openhaze://on`, `openhaze://off`, `openhaze://toggle` and
+`openhaze://intensity?value=60`. Opening one, for example with
+`start openhaze://off` in a Command Prompt or `Start-Process openhaze://off` in
+PowerShell, does the same as the command, but gives no exit code or message
+back. Any web page can offer such a link, so a link can do these four things
+and nothing else. Unlike on the Mac, the value is always a percentage:
+`value=1` means 1%, and `value=0.6` is refused.
+
+A copy built with `build.bat` takes the commands, but only the installer
+registers the links.
+
 ## How it works
 
 Per monitor, two borderless, click-through, never-activated layered windows act
@@ -145,12 +203,13 @@ and dims everything on the interactive desktop until control returns.
 
 ```
 NativeMethods.cs    Win32 interop (z-order, WinEvent hook, hotkeys, mouse and keyboard hooks, dark title bar)
-OpenHaze.cs         settings, engine (per-monitor planning, crossfade), tray UI, hotkeys
+OpenHaze.cs         settings, engine (per-monitor planning, crossfade), tray UI, hotkeys, script commands
+RemoteCommand.cs    reads commands from scripts and openhaze:// links
 SettingsForm.cs     settings window, light and dark
 UpdateChecker.cs    finds the newest release on GitHub, downloads and verifies its installer
 app.manifest        Per-Monitor-V2 DPI awareness (mixed-DPI dual monitors)
 build.bat           compiles with Windows' built-in csc.exe
-test.bat            compiles and runs tests/UpdateCheckerTests.cs the same way
+test.bat            compiles and runs the tests in tests/ the same way
 installer.iss       Inno Setup script; CI compiles this into the release Setup.exe
 Support/AppIcon.ico app/installer icon (Support/makeicon.py regenerates it)
 ```
@@ -176,7 +235,8 @@ Settings are stored at `%APPDATA%\OpenHaze\settings.txt`.
 ## Uninstall
 
 Installed via the Setup.exe: Settings → Apps → OpenHaze → Uninstall (it also
-unregisters "start with Windows" and removes downloaded updates for you).
+unregisters "start with Windows" and the `openhaze://` links, and removes
+downloaded updates for you).
 
 Built yourself via `build.bat`: Tray → Exit, delete the folder, and untick
 "Start with Windows" first (or remove the `OpenHaze` value under

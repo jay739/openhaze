@@ -16,7 +16,7 @@ Both implementations are small, dependency-free, and native:
 
 |             | macOS                               | Windows                              |
 | ----------- | ----------------------------------- | ------------------------------------ |
-| Code        | Swift + AppKit, ~2,100 lines        | C# + WinForms, ~2,700 lines          |
+| Code        | Swift + AppKit, ~2,100 lines        | C# + WinForms, ~3,000 lines          |
 | Builds with | plain Command Line Tools (`swiftc`) | the `csc.exe` bundled inside Windows |
 | Get started | [`macos/`](macos/)                  | [`windows/`](windows/)               |
 
@@ -32,7 +32,7 @@ Both implementations are small, dependency-free, and native:
 - Custom haze color, desktop-click reveal, launch at login
 - Light and dark mode: an optional second intensity and haze color for when the system is in dark mode, since a dark desktop needs a lighter haze. The settings window follows the system theme, and on Windows it can also stay Light or Dark
 - Update checks: once a day OpenHaze asks GitHub for the latest release. On Windows it can then download the new installer, check it against the checksums published with the release, and update itself once you say yes; on macOS it offers to open the download page. The daily check can be turned off in Settings
-- macOS extras: AppleScript + `openhaze://` URL scheme automation
+- Scripting: AppleScript and `openhaze://` links on macOS; on Windows, commands such as `OpenHaze.exe off` from a script, and the same `openhaze://` links
 
 ## Roadmap
 
