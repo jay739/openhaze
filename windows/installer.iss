@@ -49,6 +49,12 @@ Name: "{autodesktop}\OpenHaze"; Filename: "{app}\OpenHaze.exe"; Tasks: desktopic
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OpenHaze"; ValueData: """{app}\OpenHaze.exe"""; Tasks: startupicon; Flags: uninsdeletevalue
+; openhaze:// links, such as openhaze://intensity?value=60, for this user. Windows
+; runs OpenHaze.exe with the whole link as its argument, and RemoteCommand.cs
+; accepts only the four commands, because any web page can offer such a link.
+Root: HKCU; Subkey: "Software\Classes\openhaze"; ValueType: string; ValueName: ""; ValueData: "URL:OpenHaze"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\openhaze"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\openhaze\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\OpenHaze.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\OpenHaze.exe"; Description: "Launch OpenHaze"; Flags: nowait postinstall skipifsilent
