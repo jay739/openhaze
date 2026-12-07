@@ -34,9 +34,17 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** macOS 27 warns that `hdiutil create`, `attach`, `convert` and `imageinfo` are deprecated in favour of `diskutil image`. If a later macOS or runner image removes them, release packaging breaks on the tag push. Risk: changing the tool changes how the image is written, so a careless switch can quietly lose the Finder layout or the signature check.
 - **Done when:** packaging runs without hdiutil (or dmgbuild gains a `diskutil image` backend and the pin is bumped), and the window layout and `codesign --verify --deep --strict` still pass.
 
-## B-11: Control OpenHaze from scripts on Windows
+## B-12: Save the Windows settings file safely
 
 - **Status:** open
+- **Size:** XS
+- **Touches:** `windows/OpenHaze.cs` (`HazeSettings.Save`, which calls `File.WriteAllLines(PathFor(), lines)` on every change, and `HazeSettings.Load`)
+- **Why:** `Save` rewrites `%APPDATA%\OpenHaze\settings.txt` in place, so a crash or power cut during a save can leave it empty or cut short, and `Load` then quietly falls back to the defaults for everything it can't read. A save happens on every change, including each hotkey press, scroll notch and, since B-11, each script command or link.
+- **Done when:** `Save` writes the new contents to a temporary file in the same folder and then swaps it in for `settings.txt` (`File.Replace`, or `File.Move` when there is no file yet), a test shows that a save that fails partway leaves the previous file intact, and a temporary file left behind by a crash doesn't stop the next start.
+
+## B-11: Control OpenHaze from scripts on Windows
+
+- **Status:** done, waiting for the next release
 - **Size:** M
 - **Touches:** `windows/OpenHaze.cs` (`Program.Main`, where a second copy only says "already running"; `HotkeyWindow.WndProc`; `TrayContext`), `windows/installer.iss` (`[Registry]`, for the link), `windows/README.md`, `README.md` (the "macOS extras" bullet). The Mac version to match is `handle(_:)` in `macos/Sources/OpenHaze/AppDelegate.swift`.
 - **Why:** the Mac app can be driven by AppleScript and `openhaze://` links, while on Windows only the tray, the Settings window and the hotkeys can change anything, so a script or a scheduled task can't turn the haze off. It is the main gap between the two apps. Risk: once the link is registered, a web page can try to open one, so a link must never do more than the four commands below.
@@ -50,6 +58,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** from 0.6.0 the Windows app updates itself, while the Mac app still sends people to the release page to download and drag in a new disk image. Risk: the app is ad-hoc signed, and a rebuilt copy loses its Accessibility grant (see `macos/README.md`), so an update that installs itself without saying so would leave OpenHaze running without that access.
 - **Done when:** the Mac app downloads the new disk image only after a yes, runs it only if its size and SHA-256 match the release, replaces itself and starts again, and tells the user how to grant Accessibility again if the update lost it.
 
+## B-13: Keep an open Settings window up to date on Windows
+
+- **Status:** open
+- **Size:** S
+- **Touches:** `windows/SettingsForm.cs` (`OnSettingsChanged`, which returns unless the theme changed; `enabledBox` and the intensity rows made by `AddIntensityRow`, which read the settings once when the window opens)
+- **Why:** a hotkey, the tray menu, the scroll wheel, a script or a link can change the haze while Settings is open, and the window keeps showing the old on or off state and intensity until it is reopened. Nothing is lost, because each control writes only its own value when it is moved, but the window can say the haze is on when it is off. Risk: setting a control from code fires its change handler, which saves and notifies again, so a careless refresh can loop or write back a rounded intensity.
+- **Done when:** with Settings open, changing the haze from a hotkey, the tray menu or `OpenHaze.exe off` updates the checkbox and sliders straight away, without saving again or changing the stored value.
+
 ## B-6: Clear the Swift compiler warnings in the settings window
 
 - **Status:** open
@@ -57,6 +73,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Touches:** `macos/Sources/OpenHaze/PreferencesWindow.swift` (the `Timer.publish(...).autoconnect()` property in `GeneralTab`, the `[weak copiedBox]` capture in `CodeRow`)
 - **Why:** Swift 6.4 warns about both. Under a stricter language mode they can become errors and stop the build.
 - **Done when:** `./build.sh` on the newest Xcode prints no warnings.
+
+## B-14: Make the intensity link mean the same on both platforms
+
+- **Status:** open
+- **Size:** XS
+- **Touches:** `macos/Sources/OpenHaze/AppDelegate.swift` (`handle(_:)`, which reads `value` as `v > 1 ? v / 100 : v`), `macos/README.md`
+- **Why:** on Windows `openhaze://intensity?value=1` sets 1% and `value=0.6` is refused, while on the Mac `value=1` sets 100% and `value=0.6` sets 60%, so a link written for one platform does something else on the other. Risk: changing the Mac breaks existing Mac links that use fractions, so documenting the difference may be better than changing it.
+- **Done when:** the Mac reads `value` as a whole percentage from 0 to 100 like Windows, with the change in the CHANGELOG, or the Mac README says that it also accepts fractions and how it reads them.
 
 ## B-9: Clear out downloaded Windows installers
 
