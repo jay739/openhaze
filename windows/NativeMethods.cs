@@ -158,6 +158,34 @@ namespace OpenHaze
         public const int WM_QUERYENDSESSION = 0x0011;
         public const int WM_ENDSESSION = 0x0016;
 
+        // ---- Commands from scripts and links ----
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern uint RegisterWindowMessage(string lpString);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam,
+            uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
+        public const uint SMTO_ABORTIFHUNG = 0x0002;
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint message, uint action,
+            IntPtr pChangeFilterStruct);
+        public const uint MSGFLT_ALLOW = 1;
+
+        [DllImport("kernel32.dll")]
+        public static extern IntPtr GetStdHandle(int nStdHandle);
+        public const int STD_ERROR_HANDLE = -12;
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool AttachConsole(uint dwProcessId);
+        public const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
+
         // ---- Low-level mouse hook (scroll over tray icon adjusts intensity) ----
 
         public delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);

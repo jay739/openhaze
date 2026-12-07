@@ -1,6 +1,6 @@
 @echo off
-rem Builds and runs the update checker tests with the C# compiler built into
-rem Windows, the same one build.bat uses. Exits 1 if any check fails.
+rem Builds and runs the tests with the C# compiler built into Windows, the same
+rem one build.bat uses. Exits 1 if any check fails.
 setlocal
 cd /d "%~dp0"
 
@@ -18,4 +18,11 @@ if not exist "%CSC%" (
 if errorlevel 1 exit /b 1
 
 tests\UpdateCheckerTests.exe
+if errorlevel 1 exit /b 1
+
+"%CSC%" /nologo /target:exe /out:tests\RemoteCommandTests.exe ^
+    RemoteCommand.cs tests\RemoteCommandTests.cs
+if errorlevel 1 exit /b 1
+
+tests\RemoteCommandTests.exe
 exit /b %errorlevel%

@@ -3,6 +3,7 @@
 // WinForms: builds with the csc.exe bundled in every Windows 10/11 install.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -26,22 +27,111 @@ namespace OpenHaze
 {
     internal static class Program
     {
+        // Exit codes for the script that gave a command.
+        private const int Done = 0;
+        private const int NotReached = 1;
+        private const int NotUnderstood = 2;
+
+        // Put before a command by SendCommand when it starts OpenHaze to carry it out.
+        private const string StartSwitch = "/start";
+        private const int StartLimitMs = 10 * 1000;
+
         [STAThread]
-        private static void Main()
+        private static int Main(string[] args)
         {
-            bool createdNew;
-            using (var mutex = new Mutex(true, "OpenHaze.SingleInstance", out createdNew))
+            RemoteCommand command = null;
+            if (args.Length > 0)
             {
-                if (!createdNew)
+                bool start = args[0] == StartSwitch;
+                try { command = RemoteCommand.Parse(start ? args.Skip(1).ToArray() : args); }
+                catch (RemoteCommandException e) { return Fail(NotUnderstood, e.Message); }
+                if (!start) return SendCommand(command, args);
+            }
+
+            Stopwatch waited = Stopwatch.StartNew();
+            while (true)
+            {
+                bool createdNew;
+                using (var mutex = new Mutex(true, "OpenHaze.SingleInstance", out createdNew))
+                {
+                    if (createdNew)
+                    {
+                        Application.EnableVisualStyles();
+                        Application.SetCompatibleTextRenderingDefault(false);
+                        Application.Run(new TrayContext(command));
+                        return Done;
+                    }
+                }
+                if (command == null)
                 {
                     MessageBox.Show("OpenHaze is already running (check the tray).",
                         "OpenHaze", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    return Done;
                 }
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayContext());
+                // Another copy is running after all. It may still be starting, with
+                // no window to send to yet, or closing, so keep trying both.
+                IntPtr window = HotkeyWindow.Find();
+                if (window != IntPtr.Zero) return HotkeyWindow.Send(window, command) ? Done : NotReached;
+                if (waited.ElapsedMilliseconds > StartLimitMs) return NotReached;
+                Thread.Sleep(50);
             }
+        }
+
+        // Has the running copy carry out a command, or starts one that does. This
+        // process never becomes the tray app itself: a batch file waits for the
+        // programs it runs, so it would hang until OpenHaze was closed.
+        private static int SendCommand(RemoteCommand command, string[] args)
+        {
+            IntPtr window = HotkeyWindow.Find();
+            if (window != IntPtr.Zero)
+                return HotkeyWindow.Send(window, command) ? Done : FailNotReached();
+
+            // Started through the shell so that it doesn't inherit the script's
+            // output, which would keep a script that reads it waiting as well.
+            var info = new ProcessStartInfo(Application.ExecutablePath,
+                                            StartSwitch + " " + string.Join(" ", args));
+            info.UseShellExecute = true;
+            info.WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath);
+            try
+            {
+                using (Process copy = Process.Start(info))
+                {
+                    // Wait until the command has been carried out, so that the next
+                    // one in a script is applied after it.
+                    Stopwatch waited = Stopwatch.StartNew();
+                    while (!copy.WaitForExit(50))
+                    {
+                        uint owner;
+                        window = HotkeyWindow.Find();
+                        if (window != IntPtr.Zero && Native.GetWindowThreadProcessId(window, out owner) != 0 &&
+                            owner == copy.Id)
+                            return Done;
+                        if (waited.ElapsedMilliseconds > 2 * StartLimitMs) return FailNotReached();
+                    }
+                    return copy.ExitCode == Done ? Done : FailNotReached();
+                }
+            }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                return Fail(NotReached, "OpenHaze isn't running and Windows couldn't start it: " + e.Message);
+            }
+        }
+
+        private static int FailNotReached()
+        {
+            return Fail(NotReached, "OpenHaze is running but didn't answer. Choose Exit in its tray menu, " +
+                                    "start it again and repeat the command.");
+        }
+
+        // A windowed program starts without a console, so the message goes to the
+        // script's error output if that is redirected, and otherwise to the console
+        // the command was run from. From a link there is neither, and it is lost.
+        private static int Fail(int code, string message)
+        {
+            if (Native.GetStdHandle(Native.STD_ERROR_HANDLE) == IntPtr.Zero)
+                Native.AttachConsole(Native.ATTACH_PARENT_PROCESS);
+            Console.Error.WriteLine(message);
+            return code;
         }
     }
 
@@ -192,6 +282,20 @@ namespace OpenHaze
         {
             if (UsingDarkValues) IntensityDark = Clamp01(v);
             else Intensity = Clamp01(v);
+            NotifyChanged();
+        }
+
+        // Carries out a command from a script or a link.
+        public void Apply(RemoteAction action, int percent)
+        {
+            if (action == RemoteAction.SetIntensity)
+            {
+                SetIntensity(percent / 100.0);
+                return;
+            }
+            if (action == RemoteAction.On) Enabled = true;
+            else if (action == RemoteAction.Off) Enabled = false;
+            else if (action == RemoteAction.Toggle) Enabled = !Enabled;
             NotifyChanged();
         }
 
@@ -757,10 +861,13 @@ namespace OpenHaze
         private const int FirstUpdateCheckMs = 10 * 1000;
         private const int UpdateCheckIntervalMs = 24 * 60 * 60 * 1000;
 
-        public TrayContext()
+        // command is what a script or a link started OpenHaze for, or null. It is
+        // applied before anything is drawn, so "off" never shows the haze first.
+        public TrayContext(RemoteCommand command)
         {
             settings = HazeSettings.Load();
             settings.DarkModeActive = HazeSettings.IsWindowsInDarkMode();
+            if (command != null) settings.Apply(command.Action, command.Percent);
             engine = new HazeEngine(settings);
             // Overlay Forms exist by now, so WinForms has installed its context.
             ui = SynchronizationContext.Current ?? new SynchronizationContext();
@@ -786,7 +893,7 @@ namespace OpenHaze
             };
             updateTimer.Start();
 
-            hotkeys = new HotkeyWindow(OnHotkey, ExitThread);
+            hotkeys = new HotkeyWindow(OnHotkey, OnCommand, ExitThread);
             ReRegisterHotkeys();
 
             settings.Changed += OnSettingsChanged;
@@ -1160,6 +1267,13 @@ namespace OpenHaze
             else if (id == 3) settings.SetIntensity(settings.CurrentIntensity - 0.10);
         }
 
+        // Posted, so that it runs on its own from the message loop and never in the
+        // middle of something else, such as a redraw.
+        private void OnCommand(RemoteAction action, int percent)
+        {
+            ui.Post(delegate { settings.Apply(action, percent); }, null);
+        }
+
         // ---- scroll over the tray icon adjusts intensity ----
 
         private IntPtr MouseHookProc(int nCode, IntPtr wParam, IntPtr lParam)
@@ -1283,21 +1397,47 @@ namespace OpenHaze
         }
     }
 
-    // Hidden window that owns the RegisterHotKey registrations and answers
-    // Windows' request to close. It must stay a top-level window (not
-    // message-only): logoff and Restart Manager, which the installer uses to
-    // close a running OpenHaze, only ask top-level windows.
+    // Hidden window that owns the RegisterHotKey registrations, takes commands
+    // from other copies of OpenHaze.exe and answers Windows' request to close. It
+    // must stay a top-level window (not message-only): logoff and Restart Manager,
+    // which the installer uses to close a running OpenHaze, only ask top-level
+    // windows.
     internal class HotkeyWindow : NativeWindow
     {
+        // How another copy finds this window, and the message it sends: the action
+        // in wParam and the percentage in lParam, answered with 1.
+        private const string Title = "OpenHaze.Commands";
+        private static readonly int CommandMessage = (int)Native.RegisterWindowMessage("OpenHaze.Command");
+
         private readonly Action<int> onHotkey;
+        private readonly Action<RemoteAction, int> onCommand;
         private readonly Action onEndSession;
         private readonly List<int> registered = new List<int>();
 
-        public HotkeyWindow(Action<int> onHotkey, Action onEndSession)
+        public HotkeyWindow(Action<int> onHotkey, Action<RemoteAction, int> onCommand, Action onEndSession)
         {
             this.onHotkey = onHotkey;
+            this.onCommand = onCommand;
             this.onEndSession = onEndSession;
-            CreateHandle(new CreateParams());
+            CreateHandle(new CreateParams { Caption = Title });
+            // Otherwise an OpenHaze running as administrator gets no commands from
+            // scripts that aren't.
+            Native.ChangeWindowMessageFilterEx(Handle, (uint)CommandMessage, Native.MSGFLT_ALLOW, IntPtr.Zero);
+        }
+
+        // The running copy's window, or zero when no copy is ready for commands.
+        public static IntPtr Find()
+        {
+            return Native.FindWindow(null, Title);
+        }
+
+        // Returns whether the copy that owns window took the command.
+        public static bool Send(IntPtr window, RemoteCommand command)
+        {
+            IntPtr answer;
+            return Native.SendMessageTimeout(window, (uint)CommandMessage, (IntPtr)(int)command.Action,
+                       (IntPtr)command.Percent, Native.SMTO_ABORTIFHUNG, 5000, out answer) != IntPtr.Zero &&
+                   answer == (IntPtr)1;
         }
 
         public void Register(int id, uint mods, uint vk)
@@ -1314,6 +1454,15 @@ namespace OpenHaze
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == Native.WM_HOTKEY) onHotkey(m.WParam.ToInt32());
+            else if (m.Msg == CommandMessage)
+            {
+                // Any program can send this, so the values may be anything.
+                int action = (int)m.WParam.ToInt64();
+                if (!Enum.IsDefined(typeof(RemoteAction), action)) return;
+                onCommand((RemoteAction)action, (int)m.LParam.ToInt64());
+                m.Result = (IntPtr)1;
+                return;
+            }
             else if (m.Msg == Native.WM_QUERYENDSESSION) { m.Result = (IntPtr)1; return; }
             else if (m.Msg == Native.WM_ENDSESSION)
             {

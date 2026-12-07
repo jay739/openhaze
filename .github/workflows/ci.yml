@@ -70,7 +70,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run the update checker tests
+      - name: Run the tests
         shell: cmd
         run: call windows\test.bat
       - name: Build with the built-in csc.exe
