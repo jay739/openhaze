@@ -25,4 +25,11 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 
 tests\RemoteCommandTests.exe
+if errorlevel 1 exit /b 1
+
+"%CSC%" /nologo /target:exe /out:tests\SettingsFileTests.exe ^
+    /r:System.Core.dll SettingsFile.cs tests\SettingsFileTests.cs
+if errorlevel 1 exit /b 1
+
+tests\SettingsFileTests.exe
 exit /b %errorlevel%
