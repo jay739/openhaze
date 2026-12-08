@@ -21,10 +21,10 @@ Work on OpenHaze that is understood well enough to start without digging back th
 ## B-3: See the update notices on screen
 
 - **Status:** open
-- **Size:** S
-- **Touches:** `windows/OpenHaze.cs` (`TrayContext.CheckForUpdates`, `OnUpdateCheckFinished`, `OfferUpdate`, `DownloadAndInstall`), `macos/Sources/OpenHaze/StatusItemController.swift` (`checkForUpdates`, `offerUpdate`)
-- **Why:** the version comparison and parsing are covered by `windows/test.bat` and `macos/test.sh`, and both platforms were run against GitHub, but the menu item, the Windows balloon, the install prompt and the macOS alert have not been looked at.
-- **Done when:** a build stamped older than the latest release (`OPENHAZE_VERSION=0.2.9` for `build.bat`, or `CFBundleShortVersionString` 0.2.9 in `macos/Support/Info.plist`) shows "Update available" in the menu and one notice that leads to the release page, "Check for updates" on a current build says it is up to date, and an installed Windows copy that is behind the latest release offers to install it, shows the download progress in the tray menu, and comes back on the new version.
+- **Size:** XS
+- **Touches:** `macos/Sources/OpenHaze/StatusItemController.swift` (`checkForUpdates`, `offerUpdate`), `windows/OpenHaze.cs` (`TrayContext.CheckForUpdates`, `OnUpdateCheckFinished`)
+- **Why:** the Windows update path was proven on a real install when an installed 0.6.0-test build offered 0.6.0 from the tray, downloaded and checked it, installed it and started again on the new version. Still not looked at: the macOS "Update available" item and alert, and what "Check for updates" says on a build that is already current.
+- **Done when:** a Mac build stamped older than the latest release (`CFBundleShortVersionString` 0.2.9 in `macos/Support/Info.plist`) shows "Update available" in the menu and one alert that leads to the release page, and "Check for updates" on a current build says it is up to date on both platforms.
 
 ## B-4: Move off hdiutil before macOS drops it
 
@@ -41,14 +41,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Touches:** `windows/OpenHaze.cs` (`HazeSettings.Save`, which calls `File.WriteAllLines(PathFor(), lines)` on every change, and `HazeSettings.Load`)
 - **Why:** `Save` rewrites `%APPDATA%\OpenHaze\settings.txt` in place, so a crash or power cut during a save can leave it empty or cut short, and `Load` then quietly falls back to the defaults for everything it can't read. A save happens on every change, including each hotkey press, scroll notch and, since B-11, each script command or link.
 - **Done when:** `Save` writes the new contents to a temporary file in the same folder and then swaps it in for `settings.txt` (`File.Replace`, or `File.Move` when there is no file yet), a test shows that a save that fails partway leaves the previous file intact, and a temporary file left behind by a crash doesn't stop the next start.
-
-## B-11: Control OpenHaze from scripts on Windows
-
-- **Status:** done, waiting for the next release
-- **Size:** M
-- **Touches:** `windows/OpenHaze.cs` (`Program.Main`, where a second copy only says "already running"; `HotkeyWindow.WndProc`; `TrayContext`), `windows/installer.iss` (`[Registry]`, for the link), `windows/README.md`, `README.md` (the "macOS extras" bullet). The Mac version to match is `handle(_:)` in `macos/Sources/OpenHaze/AppDelegate.swift`.
-- **Why:** the Mac app can be driven by AppleScript and `openhaze://` links, while on Windows only the tray, the Settings window and the hotkeys can change anything, so a script or a scheduled task can't turn the haze off. It is the main gap between the two apps. Risk: once the link is registered, a web page can try to open one, so a link must never do more than the four commands below.
-- **Done when:** `OpenHaze.exe` with an on, off, toggle or intensity command, and the links `openhaze://on`, `openhaze://off`, `openhaze://toggle` and `openhaze://intensity?value=60`, change the running copy without opening a window or adding a second tray icon; a command sent while OpenHaze is closed starts it first; an unknown command or a bad value changes nothing; and uninstalling removes the link.
 
 ## B-10: Install updates from inside the Mac app
 
@@ -81,14 +73,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Touches:** `macos/Sources/OpenHaze/AppDelegate.swift` (`handle(_:)`, which reads `value` as `v > 1 ? v / 100 : v`), `macos/README.md`
 - **Why:** on Windows `openhaze://intensity?value=1` sets 1% and `value=0.6` is refused, while on the Mac `value=1` sets 100% and `value=0.6` sets 60%, so a link written for one platform does something else on the other. Risk: changing the Mac breaks existing Mac links that use fractions, so documenting the difference may be better than changing it.
 - **Done when:** the Mac reads `value` as a whole percentage from 0 to 100 like Windows, with the change in the CHANGELOG, or the Mac README says that it also accepts fractions and how it reads them.
-
-## B-9: Clear out downloaded Windows installers
-
-- **Status:** done, waiting for the next release
-- **Size:** XS
-- **Touches:** `windows/UpdateChecker.cs` (`DownloadInstaller`, `DownloadFolder`), `windows/installer.iss` (a new `[UninstallDelete]` entry)
-- **Why:** once in-app updates ship, each update leaves its verified `OpenHaze-x.y.z-Setup.exe` (about 2 MB) in `%TEMP%\OpenHaze-update`, and nothing removes it. Windows does not empty the temp folder on restart, and Storage Sense, when it is on, cleans it by default only when the disk runs low, so the installers pile up one per release and outlive an uninstall. Every update downloads afresh and never reuses an old file, so this is tidiness, not a fault.
-- **Done when:** after a second in-app update the folder holds only that update's installer, and uninstalling OpenHaze removes the folder.
 
 ## B-7: Clean the remaining em dashes
 

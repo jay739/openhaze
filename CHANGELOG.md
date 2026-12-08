@@ -2,6 +2,15 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.7.0] - 2026-12-07
+
+Scripts and links can now control OpenHaze on Windows, as they already could on the Mac.
+
+- **Control OpenHaze from scripts on Windows.** `OpenHaze.exe on`, `off`, `toggle` or `intensity 60` changes the copy in the tray without opening a window. If OpenHaze isn't running, the command starts it with the change already made. A batch file waits for each command and gets an exit code: 0 when it was done, 1 when OpenHaze couldn't be started or didn't answer, and 2 when the command wasn't understood. The Windows README shows how to get the exit code at a Command Prompt or in PowerShell.
+- **`openhaze://` links on Windows.** The installer registers `openhaze://on`, `openhaze://off`, `openhaze://toggle` and `openhaze://intensity?value=60`, the links the Mac app understands, and uninstalling removes them. A link can do those four things and nothing else. On Windows the value is always a whole percentage, so `value=1` means 1% and `value=0.6` is refused.
+- **Old update downloads are cleared away on Windows.** Once a new installer has been downloaded and checked, OpenHaze deletes the ones earlier updates left in `%TEMP%\OpenHaze-update`, and uninstalling removes that folder. The version doing the download is the one that clears up, so this starts with the first update after 0.7.0.
+- The Mac app is unchanged.
+
 ## [0.6.0] - 2026-12-02
 
 OpenHaze for Windows can now update itself from the tray, instead of sending you to the release page.
