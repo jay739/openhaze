@@ -1,10 +1,11 @@
 # OpenHaze
 
 A native macOS menu-bar utility that dims background windows so the one you're
-working in stands out — an open-source, personal-use recreation of
-[HazeOver](https://hazeover.com) (if you love the idea, support the original!).
+working in stands out. It's a free, open-source alternative to
+[HazeOver](https://hazeover.com), written from scratch (if you love the idea,
+support the original!).
 
-Built with Swift + AppKit, no dependencies, ~1,700 lines.
+Built with Swift + AppKit, no dependencies, about 2,100 lines.
 
 ## Features
 
@@ -19,7 +20,7 @@ Built with Swift + AppKit, no dependencies, ~1,700 lines.
 | ⌥-click or right-click the menu bar icon to toggle | ✅ |
 | Global hotkeys: toggle (default ⌃⌥⌘H), increase/decrease intensity | ✅ |
 | **Hold Fn** to temporarily reveal all windows (great while dragging) | ✅ |
-| Desktop click reveals everything (or dims everything — your choice) | ✅ |
+| Desktop click reveals everything, or dims everything if you prefer | ✅ |
 | Custom haze color | ✅ |
 | Separate intensity & color for Light / Dark system appearance | ✅ |
 | AppleScript: `tell application "OpenHaze" to set intensity to 60` | ✅ |
@@ -29,16 +30,33 @@ Built with Swift + AppKit, no dependencies, ~1,700 lines.
 | Native fullscreen / Split View dimming | ❌ (haze pauses there) |
 | Shortcuts-app native actions / Focus Filters | ❌ (use AppleScript/URL from Shortcuts instead) |
 
-## Build & install
+## Install
+
+Download `OpenHaze-<version>-macOS.dmg` from the
+[latest release](https://github.com/jay739/openhaze/releases/latest), open it,
+and drag OpenHaze onto the Applications shortcut.
+
+OpenHaze isn't notarized by Apple, so the first time you open it, macOS stops
+it with a warning. To open it anyway, as Apple describes in
+[Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac):
+
+1. Open OpenHaze once, and click **Done** on the warning.
+2. Choose Apple menu → **System Settings**, click **Privacy & Security**, and
+   scroll down to **Security**.
+3. Click **Open Anyway**. The button is there for about an hour after you
+   tried to open the app.
+4. Enter your login password, then click **Open** when the warning comes back.
+
+## Build from source
 
 ```bash
-cd OpenHaze
+cd macos
 ./build.sh --install --run
 ```
 
-That compiles with `swiftc` (plain Command Line Tools are enough — SwiftPM/Xcode
-not required), assembles `build/OpenHaze.app`, ad-hoc signs it, copies it to
-`~/Applications`, and launches it.
+That compiles with `swiftc` (plain Command Line Tools are enough; SwiftPM and
+Xcode aren't needed), assembles `build/OpenHaze.app`, ad-hoc signs it, copies
+it to `~/Applications`, and launches it.
 
 To package `build/OpenHaze.app` into the drag-to-install disk image, run
 `./package-dmg.sh 0.2.1` after `./build.sh` (it needs Python 3.10 or newer for
@@ -53,7 +71,7 @@ access (System Settings → Privacy & Security → Accessibility):
 - **With it:** focus changes are detected instantly via Accessibility events,
   and the Fn-reveal gesture works.
 - **Without it:** a lightweight window-list poll (~7×/sec, sub-millisecond) is
-  used instead — everything still works, reactions are just up to ~150 ms slower.
+  used instead. Everything still works; reactions are just up to ~150 ms slower.
 
 > Because the app is ad-hoc signed, **rebuilding it invalidates the
 > Accessibility grant**. After a rebuild, toggle OpenHaze off and on again in
@@ -93,9 +111,9 @@ open "openhaze://intensity?value=60"
 A borderless, click-through overlay window (two per display, for crossfading)
 is inserted into the global window stack **directly beneath the focused
 window** using `NSWindow.order(.below, relativeTo:)` with the target's window
-number. Everything under the overlay is behind the haze; everything above —
-the focused window, its sheets and popovers, floating panels, the Dock and
-menu bar — stays bright. Focus is tracked with Accessibility events
+number. Everything under the overlay is behind the haze; everything above it
+(the focused window, its sheets and popovers, floating panels, the Dock and
+menu bar) stays bright. Focus is tracked with Accessibility events
 (`AXObserver`) plus workspace notifications, with a cheap
 `CGWindowListCopyWindowInfo` poll as a permission-free fallback and drift
 corrector.
@@ -146,6 +164,7 @@ After building, check the following manually with Accessibility enabled:
 
 ## Uninstall
 
-Quit from the menu bar, delete `~/Applications/OpenHaze.app`, and remove the
-entry from System Settings → Accessibility. Settings live in
+Quit from the menu bar, delete OpenHaze from `/Applications` (or from
+`~/Applications` if you built it yourself), and remove the entry from System
+Settings → Accessibility. To remove its settings too, run
 `defaults delete dev.openhaze.OpenHaze`.
