@@ -233,6 +233,8 @@ namespace OpenHaze
             return s;
         }
 
+        // Through SettingsFile, so a save that fails partway, for example because
+        // OpenHaze is ended during it, leaves the previous settings in place.
         public void Save()
         {
             try
@@ -257,7 +259,7 @@ namespace OpenHaze
                     "ThemeMode=" + ThemeMode,
                     "HoldToReveal=" + (HoldToReveal ? "1" : "0"),
                 };
-                File.WriteAllLines(PathFor(), lines);
+                SettingsFile.Write(PathFor(), lines);
             }
             catch { }
         }
