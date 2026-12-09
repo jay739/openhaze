@@ -40,7 +40,7 @@ Planned and known work is tracked in [BACKLOG.md](BACKLOG.md), ordered by impact
 
 ## Install
 
-Grab a build from the [releases page](https://github.com/jay739/openhaze/releases), or build from source in seconds:
+Grab a build from the [releases page](https://github.com/jay739/openhaze/releases), or build from source in seconds. The Mac app isn't notarized by Apple, so opening it the first time takes one extra step, described in [macos/README.md](macos/README.md#install).
 
 ```bash
 # macOS
@@ -64,7 +64,7 @@ The trick is the same on both platforms: full-screen, click-through overlay wind
 
 ## Credit
 
-Inspired by, and a tribute to, [HazeOver by Pointum](https://hazeover.com). This project reimplements the concept from scratch for personal use and shares no code or assets with the original. If you like the idea, buy HazeOver.
+Inspired by, and a tribute to, [HazeOver by Pointum](https://hazeover.com). This project is a free, open-source alternative that reimplements the concept from scratch and shares no code or assets with the original. If you like the idea, buy HazeOver.
 
 ## Contributing and security
 

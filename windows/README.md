@@ -1,8 +1,9 @@
 # OpenHaze for Windows
 
 Dims background windows so the one you're working in stands out. It's the
-Windows sibling of the Mac OpenHaze, and both are personal-use recreations of
-[HazeOver](https://hazeover.com). Designed with **dual-monitor setups** in mind.
+Windows sibling of the Mac OpenHaze, and both are free, open-source alternatives
+to [HazeOver](https://hazeover.com). Designed with **dual-monitor setups** in
+mind.
 
 Single C# / WinForms app, about 3,000 lines, **zero dependencies**: it compiles
 with the `csc.exe` that ships inside every Windows 10/11 install.
