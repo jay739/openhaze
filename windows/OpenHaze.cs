@@ -876,8 +876,7 @@ namespace OpenHaze
 
             menu = BuildMenu();
             tray = new NotifyIcon();
-            tray.Icon = TrayIconRenderer.Make(settings.Enabled);
-            tray.Text = "OpenHaze: double-click to toggle, scroll to adjust";
+            RefreshTrayIcon();
             tray.ContextMenuStrip = menu;
             tray.Visible = true;
             tray.MouseUp += OnTrayMouseUp;
@@ -1017,9 +1016,20 @@ namespace OpenHaze
             settings.NotifyChanged();
         }
 
+        // Draws the icon for the haze being on or off, with a dot while an update
+        // is waiting, so a missed notice still leaves a sign in the tray. Keep the
+        // tooltip under 64 characters: NotifyIcon throws on anything longer.
+        private void RefreshTrayIcon()
+        {
+            bool waiting = availableRelease != null;
+            tray.Icon = TrayIconRenderer.Make(settings.Enabled, waiting);
+            tray.Text = waiting ? "OpenHaze: an update is waiting in the menu"
+                                : "OpenHaze: double-click to toggle, scroll to adjust";
+        }
+
         private void OnSettingsChanged()
         {
-            tray.Icon = TrayIconRenderer.Make(settings.Enabled);
+            RefreshTrayIcon();
             if (percentLabel != null) percentLabel.Text = PercentText();
             UpdateKeyHook();
         }
@@ -1080,6 +1090,7 @@ namespace OpenHaze
             availableRelease = newer ? latest : null;
             updateItem.Visible = newer;
             updateSeparator.Visible = newer;
+            RefreshTrayIcon();
             if (!newer)
             {
                 if (userAsked)
@@ -1480,7 +1491,9 @@ namespace OpenHaze
     // Draws the tray icon at runtime: a dimmed back window + bright front window.
     internal static class TrayIconRenderer
     {
-        public static Icon Make(bool enabled)
+        // needsAttention adds a red-orange dot in the top-right corner, ringed in
+        // dark so it stands out on light and dark taskbars alike.
+        public static Icon Make(bool enabled, bool needsAttention)
         {
             using (var bmp = new Bitmap(32, 32))
             using (var g = Graphics.FromImage(bmp))
@@ -1498,6 +1511,15 @@ namespace OpenHaze
                     g.DrawRectangle(outline, 4, 3, 20, 15);
                     g.FillRectangle(bright, 10, 12, 20, 16);
                     g.DrawRectangle(outline, 10, 12, 20, 16);
+                }
+                if (needsAttention)
+                {
+                    using (var ring = new SolidBrush(Color.FromArgb(220, 20, 20, 24)))
+                    using (var dot = new SolidBrush(Color.FromArgb(255, 255, 84, 54)))
+                    {
+                        g.FillEllipse(ring, 18.5f, -0.5f, 14f, 14f);
+                        g.FillEllipse(dot, 20.5f, 1.5f, 10f, 10f);
+                    }
                 }
                 IntPtr hIcon = bmp.GetHicon();
                 try
