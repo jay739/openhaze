@@ -34,14 +34,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** macOS 27 warns that `hdiutil create`, `attach`, `convert` and `imageinfo` are deprecated in favour of `diskutil image`. If a later macOS or runner image removes them, release packaging breaks on the tag push. Risk: changing the tool changes how the image is written, so a careless switch can quietly lose the Finder layout or the signature check.
 - **Done when:** packaging runs without hdiutil (or dmgbuild gains a `diskutil image` backend and the pin is bumped), and the window layout and `codesign --verify --deep --strict` still pass.
 
-## B-12: Save the Windows settings file safely
-
-- **Status:** open
-- **Size:** XS
-- **Touches:** `windows/OpenHaze.cs` (`HazeSettings.Save`, which calls `File.WriteAllLines(PathFor(), lines)` on every change, and `HazeSettings.Load`)
-- **Why:** `Save` rewrites `%APPDATA%\OpenHaze\settings.txt` in place, so a crash or power cut during a save can leave it empty or cut short, and `Load` then quietly falls back to the defaults for everything it can't read. A save happens on every change, including each hotkey press, scroll notch and, since B-11, each script command or link.
-- **Done when:** `Save` writes the new contents to a temporary file in the same folder and then swaps it in for `settings.txt` (`File.Replace`, or `File.Move` when there is no file yet), a test shows that a save that fails partway leaves the previous file intact, and a temporary file left behind by a crash doesn't stop the next start.
-
 ## B-15: Show on the icon when OpenHaze needs you
 
 - **Status:** open

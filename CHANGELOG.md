@@ -2,6 +2,14 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.7.1] - 2026-12-10
+
+A save that is cut short can no longer wipe your settings on Windows.
+
+- **Settings are saved safely on Windows.** OpenHaze used to rewrite `%APPDATA%\OpenHaze\settings.txt` in place on every change, so if it was ended at the wrong moment the file could be left empty or cut short, and the next start fell back to the defaults. It now writes the new settings to a temporary file, flushes it to disk and only then puts it in place, so a save that is interrupted leaves the previous settings as they were.
+- **Opening the Mac app the first time is explained.** The Mac app isn't notarized by Apple, so macOS blocks it the first time it is opened. The Mac README now has an Install section with Apple's steps for opening it anyway, and the website has a Download button.
+- The Mac app itself is unchanged.
+
 ## [0.7.0] - 2026-12-07
 
 Scripts and links can now control OpenHaze on Windows, as they already could on the Mac.
