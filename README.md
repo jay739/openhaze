@@ -7,6 +7,10 @@
 Dim background windows. Focus on the one that matters.
 
 <p align="center">
+  <a href="https://macpip.com/apps/openhaze?ref=badge"><img src="https://macpip.com/badge/openhaze.svg" height="58" alt="Listed on MacPip"></a>
+</p>
+
+<p align="center">
   <img src="docs/demo.webp" alt="OpenHaze on Windows: the window in focus stays bright while the other window fades into a haze, then the tray menu adjusts the intensity" width="800" />
 </p>
 
