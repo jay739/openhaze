@@ -53,6 +53,10 @@ h1 .dot { color: var(--accent); }
 .lead { font-size: clamp(1.15rem, 2.6vw, 1.45rem); font-weight: 500; margin-top: 0.9rem; }
 .desc { color: var(--muted); margin-top: 0.9rem; max-width: 46rem; }
 .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.8rem; }
+.note { color: var(--muted); font-size: 0.9rem; margin-top: 0.9rem; }
+.note a { color: color-mix(in srgb, var(--accent) 60%, var(--text)); }
+.listed { margin-top: 1.4rem; }
+.listed img { display: block; }
 .btn {
   display: inline-block; padding: 0.6rem 1.15rem; border-radius: 8px;
   font-weight: 600; font-size: 0.95rem; border: 1px solid var(--border);
@@ -109,11 +113,14 @@ a.appcard .meta { display: block; margin-top: 0.6rem; font-size: 0.78rem; color:
         <div class="pills"><span class="pill accent">macOS + Windows</span><span class="pill">Working on both platforms</span></div>
         <h1>OpenHaze<span class="dot">.</span></h1>
         <p class="lead">Dim background windows. Focus on the one that matters.</p>
-        <p class="desc">OpenHaze highlights your active window by fading everything behind it into an adjustable haze, from a soft shade to a total blackout. An open-source recreation of HazeOver for macOS, plus a native Windows sibling that HazeOver never had.</p>
+        <p class="desc">OpenHaze highlights your active window by fading everything behind it into an adjustable haze, from a soft shade to a total blackout. A free, open-source alternative to HazeOver for macOS, plus a native Windows sibling that HazeOver never had.</p>
         <div class="actions">
-          <a class="btn primary" href="https://github.com/jay739/openhaze">View on GitHub</a>
+          <a class="btn primary" href="https://github.com/jay739/openhaze/releases/latest">Download</a>
+          <a class="btn" href="https://github.com/jay739/openhaze">View on GitHub</a>
           <a class="btn" href="#quickstart">Quickstart</a>
         </div>
+        <p class="note">On a Mac, the first launch takes <a href="https://github.com/jay739/openhaze/blob/main/macos/README.md#install">one extra step</a>, because the app isn't notarized by Apple.</p>
+        <div class="listed"><a href="https://macpip.com/apps/openhaze?ref=badge"><img src="https://macpip.com/badge/openhaze.svg" height="58" alt="Listed on MacPip"></a></div>
       </header>
       <section>
         <h2>Features</h2>
