@@ -18,6 +18,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private var updatePage: URL?
     private var updateTimer: Timer?
     private var updateCheckRunning = false
+    private var updateWaiting = false {
+        didSet { updateIcon() }
+    }
+    private var appearanceObservation: NSKeyValueObservation?
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -26,10 +30,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.action = #selector(statusButtonClicked(_:))
         statusItem.button?.target = self
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        statusItem.button?.toolTip = "OpenHaze: click for controls, scroll to adjust intensity, ⌥-click to toggle"
-
         buildMenu()
         updateIcon()
+        // The dot's icon is drawn for the menu bar's current light or dark look,
+        // so draw it again when that changes.
+        appearanceObservation = statusItem.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.updateIcon() }
+        }
         scheduleUpdateChecks()
 
         // Scrolling over the menu bar icon adjusts intensity (like HazeOver).
@@ -198,6 +205,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 let newer = UpdateChecker.isNewer(latest.tag, than: current)
                 self.updateItem.isHidden = !newer
                 self.updateSeparator.isHidden = !newer
+                self.updateWaiting = newer
                 guard newer else {
                     if userAsked {
                         self.showAlert("You're up to date", "OpenHaze \(current) is the newest version.")
@@ -242,10 +250,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     // MARK: - Icon
 
     private func updateIcon() {
-        let name = settings.enabled ? "rectangle.inset.filled.on.rectangle" : "rectangle.on.rectangle"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "OpenHaze")
-        image?.isTemplate = true
-        statusItem.button?.image = image
-        statusItem.button?.appearsDisabled = !settings.enabled
+        guard let button = statusItem.button else { return }
+        button.image = MenuBarIcon.image(enabled: settings.enabled, needsUser: updateWaiting,
+                                         appearance: button.effectiveAppearance)
+        // Dimming the button would dim the dot too, so the icon draws its own
+        // off look while the dot is showing.
+        button.appearsDisabled = !settings.enabled && !updateWaiting
+        button.toolTip = updateWaiting
+            ? "OpenHaze: an update is waiting in the menu"
+            : "OpenHaze: click for controls, scroll to adjust intensity, ⌥-click to toggle"
     }
 }
