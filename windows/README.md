@@ -99,6 +99,11 @@ balloon says so once and the tray menu gets an **Update available** item.
 **Check for updates…** in the tray menu checks right away, and the daily check
 can be turned off under **Settings → System**.
 
+While an update is waiting, the tray icon also carries a red dot and its
+tooltip says an update is waiting in the menu, so a missed balloon still leaves
+a sign. The dot stays until you update, even if you say no to installing for
+now.
+
 Choosing the update asks whether to install it. Say yes and OpenHaze downloads
 the new installer, showing its progress in the tray menu, then closes, installs
 it silently and starts again on the new version. Nothing is downloaded until

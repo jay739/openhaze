@@ -36,7 +36,7 @@ Work on OpenHaze that is understood well enough to start without digging back th
 
 ## B-15: Show on the icon when OpenHaze needs you
 
-- **Status:** open
+- **Status:** done, waiting for the next release
 - **Size:** S
 - **Touches:** `windows/OpenHaze.cs` (`TrayIconRenderer.Make`, which draws the icon from the on/off state alone, and the two `tray.Icon = TrayIconRenderer.Make(settings.Enabled)` calls; `OnUpdateCheckFinished`, which shows `updateItem`; `tray.Text`), `macos/Sources/OpenHaze/StatusItemController.swift` (`updateIcon`, and the check that shows `updateItem`), `macos/Sources/OpenHaze/AppDelegate.swift` (the `AXIsProcessTrusted()` check at launch)
 - **Why:** when OpenHaze needs the user to do something, the icon should say so, and today it never changes. A new release is announced with a single balloon on Windows or alert on macOS, plus a menu item: on 2026-12-08 the 0.7.0 balloon was shown once and missed, and nothing in the tray overflow showed that an update was waiting. The Mac app without Accessibility access keeps running on a slower fallback and can't reveal with Fn, again with nothing on the icon. Risk: the Windows icon is small at normal scaling, and the Mac icon is a template image, which the menu bar recolours, so a coloured dot can't simply be painted onto it. The mark has to stay visible in light and dark mode and must not be mistaken for the on and off looks.
@@ -58,6 +58,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** a hotkey, the tray menu, the scroll wheel, a script or a link can change the haze while Settings is open, and the window keeps showing the old on or off state and intensity until it is reopened. Nothing is lost, because each control writes only its own value when it is moved, but the window can say the haze is on when it is off. Risk: setting a control from code fires its change handler, which saves and notifies again, so a careless refresh can loop or write back a rounded intensity.
 - **Done when:** with Settings open, changing the haze from a hotkey, the tray menu or `OpenHaze.exe off` updates the checkbox and sliders straight away, without saving again or changing the stored value.
 
+## B-16: Stop reopening the Mac welcome window after Continue Without It
+
+- **Status:** open
+- **Size:** XS
+- **Touches:** `macos/Sources/OpenHaze/AppDelegate.swift` (`applicationDidFinishLaunching`, which opens the welcome window whenever `AXIsProcessTrusted()` is false), `Settings.accessibilityDeclined` (added by B-15)
+- **Why:** the welcome window opens at every launch while Accessibility access is missing, including for someone who already chose **Continue Without It**, and with Start at login that is every login. Since B-15 that choice is saved, so the app can respect it.
+- **Done when:** after **Continue Without It**, the next launch doesn't open the welcome window, while a first launch and a launch after access was lost still do.
+
 ## B-6: Clear the Swift compiler warnings in the settings window
 
 - **Status:** open
@@ -78,6 +86,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 
 - **Status:** open
 - **Size:** XS
-- **Touches:** `macos/Support/makeicon.swift` (2), `macos/Sources/OpenHaze/OnboardingWindow.swift` (2), `macos/Sources/OpenHaze/HazeEngine.swift` (2), `macos/build.sh` (1)
+- **Touches:** `macos/Support/makeicon.swift` (2), `macos/Sources/OpenHaze/HazeEngine.swift` (2), `macos/build.sh` (1)
 - **Why:** the house style has no em dashes. Each file is cleaned in the same change the next time it is edited for another reason, so this item shrinks on its own.
 - **Done when:** `git grep -P '\x{2014}'` finds nothing.

@@ -18,6 +18,20 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private var updatePage: URL?
     private var updateTimer: Timer?
     private var updateCheckRunning = false
+    private var updateWaiting = false {
+        didSet { updateIcon() }
+    }
+    private var accessibilityItem: NSMenuItem!
+    private var accessibilityTimer: Timer?
+    /// Access is missing and the user hasn't chosen to go without it.
+    private var accessibilityNeeded = false {
+        didSet {
+            guard accessibilityNeeded != oldValue else { return }
+            accessibilityItem.isHidden = !accessibilityNeeded
+            updateIcon()
+        }
+    }
+    private var appearanceObservation: NSKeyValueObservation?
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -26,10 +40,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         statusItem.button?.action = #selector(statusButtonClicked(_:))
         statusItem.button?.target = self
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        statusItem.button?.toolTip = "OpenHaze: click for controls, scroll to adjust intensity, ⌥-click to toggle"
-
         buildMenu()
         updateIcon()
+        checkAccessibility()
+        // Access can be granted or taken away in System Settings at any time.
+        accessibilityTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            self?.checkAccessibility()
+        }
+        accessibilityTimer?.tolerance = 1
+        // The dot's icon is drawn for the menu bar's current light or dark look,
+        // so draw it again when that changes.
+        appearanceObservation = statusItem.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.updateIcon() }
+        }
         scheduleUpdateChecks()
 
         // Scrolling over the menu bar icon adjusts intensity (like HazeOver).
@@ -60,6 +83,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         updateItem.target = self
         updateItem.isHidden = true
         menu.addItem(updateItem)
+        accessibilityItem = NSMenuItem(title: "Set Up Accessibility Access…",
+                                       action: #selector(openAccessibilitySetup), keyEquivalent: "")
+        accessibilityItem.target = self
+        accessibilityItem.isHidden = true
+        menu.addItem(accessibilityItem)
         updateSeparator = .separator()
         updateSeparator.isHidden = true
         menu.addItem(updateSeparator)
@@ -118,6 +146,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         toggleItem.state = settings.enabled ? .on : .off
+        updateSeparator.isHidden = updateItem.isHidden && accessibilityItem.isHidden
         syncSlider()
     }
 
@@ -156,6 +185,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func openAbout() {
         PreferencesWindowController.shared.show(tab: .about)
+    }
+
+    @objc private func openAccessibilitySetup() {
+        OnboardingWindowController.shared.show()
+    }
+
+    private func checkAccessibility() {
+        let trusted = AXIsProcessTrusted()
+        if trusted && settings.accessibilityDeclined { settings.accessibilityDeclined = false }
+        accessibilityNeeded = !trusted && !settings.accessibilityDeclined
     }
 
     // MARK: - Updates
@@ -198,6 +237,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 let newer = UpdateChecker.isNewer(latest.tag, than: current)
                 self.updateItem.isHidden = !newer
                 self.updateSeparator.isHidden = !newer
+                self.updateWaiting = newer
                 guard newer else {
                     if userAsked {
                         self.showAlert("You're up to date", "OpenHaze \(current) is the newest version.")
@@ -242,10 +282,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     // MARK: - Icon
 
     private func updateIcon() {
-        let name = settings.enabled ? "rectangle.inset.filled.on.rectangle" : "rectangle.on.rectangle"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "OpenHaze")
-        image?.isTemplate = true
-        statusItem.button?.image = image
-        statusItem.button?.appearsDisabled = !settings.enabled
+        guard let button = statusItem.button else { return }
+        let needsUser = updateWaiting || accessibilityNeeded
+        button.image = MenuBarIcon.image(enabled: settings.enabled, needsUser: needsUser,
+                                         appearance: button.effectiveAppearance)
+        // Dimming the button would dim the dot too, so the icon draws its own
+        // off look while the dot is showing.
+        button.appearsDisabled = !settings.enabled && !needsUser
+        if updateWaiting {
+            button.toolTip = "OpenHaze: an update is waiting in the menu"
+        } else if accessibilityNeeded {
+            button.toolTip = "OpenHaze: Accessibility access needs setting up, see the menu"
+        } else {
+            button.toolTip = "OpenHaze: click for controls, scroll to adjust intensity, ⌥-click to toggle"
+        }
     }
 }
