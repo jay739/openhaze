@@ -69,6 +69,12 @@ final class Settings: ObservableObject {
         get { d.string(forKey: "updateNotifiedTag") ?? "" }
         set { d.set(newValue, forKey: "updateNotifiedTag") }
     }
+    /// Set when the user chooses to continue without Accessibility access, and
+    /// cleared once access is granted, so access lost later marks the icon again.
+    var accessibilityDeclined: Bool {
+        get { d.bool(forKey: "accessibilityDeclined") }
+        set { d.set(newValue, forKey: "accessibilityDeclined") }
+    }
 
     // MARK: derived
 

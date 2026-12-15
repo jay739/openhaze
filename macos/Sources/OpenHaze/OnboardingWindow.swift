@@ -41,7 +41,7 @@ struct OnboardingView: View {
                 .foregroundStyle(.tint)
             Text("Welcome to OpenHaze")
                 .font(.title2.bold())
-            Text("OpenHaze highlights the window you're working in and gently dims everything else. It's already running — try clicking between a few windows.")
+            Text("OpenHaze highlights the window you're working in and gently dims everything else. It's already running, so try clicking between a few windows.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
 
@@ -53,7 +53,7 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Accessibility access").font(.headline)
                         Text(trusted
-                             ? "Granted — focus changes are detected instantly."
+                             ? "Granted. Focus changes are detected instantly."
                              : "Recommended: makes dimming react instantly to focus changes and enables the Fn-reveal gesture. OpenHaze works without it too, just slightly less snappily.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -75,6 +75,8 @@ struct OnboardingView: View {
                     }
                 }
                 Button(trusted ? "Start Using OpenHaze" : "Continue Without It") {
+                    // A choice made here clears the dot on the menu bar icon.
+                    if !trusted { Settings.shared.accessibilityDeclined = true }
                     close()
                 }
                 .keyboardShortcut(.defaultAction)
