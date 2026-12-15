@@ -73,6 +73,11 @@ access (System Settings → Privacy & Security → Accessibility):
 - **Without it:** a lightweight window-list poll (~7×/sec, sub-millisecond) is
   used instead. Everything still works; reactions are just up to ~150 ms slower.
 
+Until you grant access or choose **Continue Without It** in the welcome window,
+the menu bar icon carries a red dot and the menu offers **Set Up Accessibility
+Access…**. If access you had is lost later, for example after a rebuild, the
+dot comes back.
+
 > Because the app is ad-hoc signed, **rebuilding it invalidates the
 > Accessibility grant**. After a rebuild, toggle OpenHaze off and on again in
 > the Accessibility list (or remove and re-add it).
@@ -85,6 +90,9 @@ access (System Settings → Privacy & Security → Accessibility):
 - **⌃⌥⌘H** → toggle dimming (rebindable in Settings → Shortcuts).
 - **Hold Fn** → temporarily reveal all windows.
 - **Click the wallpaper** → haze fades out (configurable).
+- **A red dot on the icon** → OpenHaze needs you: an update is waiting (at the
+  top of the menu), or Accessibility access needs setting up. It goes away once
+  you've dealt with it.
 
 Settings tabs: **General** (intensity, color, fade duration, per-appearance
 settings, login item), **Focus** (single window vs. app windows, desktop
@@ -130,6 +138,8 @@ Sources/OpenHaze/
   WindowSnapshot.swift    CGWindowList helpers
   OverlayWindow.swift     the haze window
   StatusItemController.swift  menu bar UI
+  MenuBarIcon.swift       menu bar icon, with a red dot when OpenHaze needs you
+  UpdateChecker.swift     asks GitHub for the newest release
   PreferencesWindow.swift SwiftUI settings tabs
   ShortcutRecorder.swift  hotkey recorder control
   HotkeyManager.swift     Carbon global hotkeys
