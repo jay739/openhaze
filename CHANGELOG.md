@@ -2,7 +2,7 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
-## [0.8.0] - 2026-12-16
+## [0.8.0] - 2026-12-17
 
 The tray and menu bar icon now show when OpenHaze needs you, instead of relying on a notice that is easy to miss.
 
