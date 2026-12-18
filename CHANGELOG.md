@@ -2,6 +2,13 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.8.0] - 2026-12-17
+
+The tray and menu bar icon now show when OpenHaze needs you, instead of relying on a notice that is easy to miss.
+
+- **A red dot on the icon while an update is waiting.** A new release used to be announced with a single balloon on Windows or alert on the Mac, plus an item in the menu, so a missed notice left no sign anywhere. Now the tray or menu bar icon carries a red dot, and its tooltip says an update is waiting in the menu, until you've updated. On Windows, saying no to installing for now keeps the dot.
+- **On the Mac, the dot also shows while Accessibility access needs setting up.** Without that access the app runs on a slower fallback and can't reveal with Fn. The dot and a new **Set Up Accessibility Access…** menu item stay until you grant access or choose **Continue Without It** in the welcome window, and come back if access you had is lost later.
+
 ## [0.7.1] - 2026-12-10
 
 A save that is cut short can no longer wipe your settings on Windows.

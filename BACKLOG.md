@@ -34,14 +34,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** macOS 27 warns that `hdiutil create`, `attach`, `convert` and `imageinfo` are deprecated in favour of `diskutil image`. If a later macOS or runner image removes them, release packaging breaks on the tag push. Risk: changing the tool changes how the image is written, so a careless switch can quietly lose the Finder layout or the signature check.
 - **Done when:** packaging runs without hdiutil (or dmgbuild gains a `diskutil image` backend and the pin is bumped), and the window layout and `codesign --verify --deep --strict` still pass.
 
-## B-15: Show on the icon when OpenHaze needs you
-
-- **Status:** done, waiting for the next release
-- **Size:** S
-- **Touches:** `windows/OpenHaze.cs` (`TrayIconRenderer.Make`, which draws the icon from the on/off state alone, and the two `tray.Icon = TrayIconRenderer.Make(settings.Enabled)` calls; `OnUpdateCheckFinished`, which shows `updateItem`; `tray.Text`), `macos/Sources/OpenHaze/StatusItemController.swift` (`updateIcon`, and the check that shows `updateItem`), `macos/Sources/OpenHaze/AppDelegate.swift` (the `AXIsProcessTrusted()` check at launch)
-- **Why:** when OpenHaze needs the user to do something, the icon should say so, and today it never changes. A new release is announced with a single balloon on Windows or alert on macOS, plus a menu item: on 2026-12-08 the 0.7.0 balloon was shown once and missed, and nothing in the tray overflow showed that an update was waiting. The Mac app without Accessibility access keeps running on a slower fallback and can't reveal with Fn, again with nothing on the icon. Risk: the Windows icon is small at normal scaling, and the Mac icon is a template image, which the menu bar recolours, so a coloured dot can't simply be painted onto it. The mark has to stay visible in light and dark mode and must not be mistaken for the on and off looks.
-- **Done when:** the Windows tray icon and the Mac menu bar icon carry a small mark, visible in light and dark mode with the haze on or off, while a newer release is waiting and, on the Mac, while Accessibility access is missing; the menu says what is needed and the Windows tooltip mentions it; and the mark goes away once the user has dealt with it.
-
 ## B-10: Install updates from inside the Mac app
 
 - **Status:** open
