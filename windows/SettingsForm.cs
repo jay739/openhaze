@@ -14,6 +14,8 @@ namespace OpenHaze
         private CheckBox enabledBox;
         private CheckBox separateBox;
         private Control[] darkRows;     // greyed out until separateBox is on
+        private TrackBar intensityBar;
+        private TrackBar darkIntensityBar;
         private TrackBar fadeBar;
         private Label fadeValue;
         private RadioButton highlightWindow, highlightApp;
@@ -40,6 +42,7 @@ namespace OpenHaze
         private static readonly object HintTag = new object();   // marks grey helper text
 
         private bool darkTheme;   // the window is drawn dark (settings.UseDarkTheme)
+        private bool refreshing;  // ShowCurrentValues is setting the controls
 
         private const int DarkRowIndent = 20;   // the rows the dark-mode switch controls
 
@@ -96,18 +99,41 @@ namespace OpenHaze
             base.OnFormClosed(e);
         }
 
-        // Changed fires for every setting saved from this window as well as when
-        // Windows switches theme, so this acts only when the look should change.
+        // Changed fires for every setting saved from this window, for changes made
+        // elsewhere while it is open (the tray, a hotkey, a script or a link), and
+        // when Windows switches theme.
         private void OnSettingsChanged()
         {
-            if (IsDisposed || settings.UseDarkTheme == darkTheme) return;
+            if (IsDisposed) return;
             if (InvokeRequired)
             {
                 BeginInvoke(new Action(OnSettingsChanged));
                 return;
             }
+            ShowCurrentValues();
+            if (settings.UseDarkTheme == darkTheme) return;
             ApplyTheme(settings.UseDarkTheme);
             Invalidate(true);
+        }
+
+        // Shows the settings that can change outside this window. Setting a control
+        // runs its change handler, which would save again and store a rounded
+        // intensity, so those handlers save nothing while refreshing is set.
+        private void ShowCurrentValues()
+        {
+            refreshing = true;
+            try
+            {
+                enabledBox.Checked = settings.Enabled;
+                intensityBar.Value = ToPercent(settings.Intensity);
+                darkIntensityBar.Value = ToPercent(settings.IntensityDark);
+            }
+            finally { refreshing = false; }
+        }
+
+        private static int ToPercent(double intensity)
+        {
+            return (int)Math.Round(intensity * 100);
         }
 
         // Draws the window light or dark.
@@ -200,6 +226,7 @@ namespace OpenHaze
             enabledBox.AutoSize = true;
             enabledBox.CheckedChanged += delegate
             {
+                if (refreshing) return;
                 settings.Enabled = enabledBox.Checked;
                 settings.NotifyChanged();
             };
@@ -210,8 +237,9 @@ namespace OpenHaze
             // itself to 45 px whatever height it is given, so the row under a
             // slider starts 48 px below its top; any closer and the slider
             // covers part of that row and takes its clicks.
-            AddIntensityRow(g, "Intensity", 0, 50, settings.Intensity,
+            Control[] intensity = AddIntensityRow(g, "Intensity", 0, 50, settings.Intensity,
                 delegate(double v) { settings.Intensity = v; settings.NotifyChanged(); });
+            intensityBar = (TrackBar)intensity[1];
 
             g.Controls.Add(NewLabel("Fade", 14, 104));
             fadeBar = new TrackBar();
@@ -250,6 +278,7 @@ namespace OpenHaze
 
             Control[] darkIntensity = AddIntensityRow(g, "Intensity", DarkRowIndent, 204, settings.IntensityDark,
                 delegate(double v) { settings.IntensityDark = v; settings.NotifyChanged(); });
+            darkIntensityBar = (TrackBar)darkIntensity[1];
             Control[] darkColor = AddColorRow(g, "Haze color", DarkRowIndent, 252, delegate { return settings.HazeColorDark; },
                 delegate(Color c) { settings.HazeColorDark = c; settings.NotifyChanged(); });
 
@@ -269,12 +298,12 @@ namespace OpenHaze
             bar.Minimum = 0; bar.Maximum = 100;
             bar.TickStyle = TickStyle.None;
             bar.SetBounds(90 + indent, y, 280 - indent, 30);
-            bar.Value = (int)Math.Round(initial * 100);
+            bar.Value = ToPercent(initial);
             var shown = NewLabel(bar.Value + "%", 380, y + 6);
             bar.ValueChanged += delegate
             {
                 shown.Text = bar.Value + "%";
-                apply(bar.Value / 100.0);
+                if (!refreshing) apply(bar.Value / 100.0);
             };
             g.Controls.Add(label);
             g.Controls.Add(bar);
