@@ -32,6 +32,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
     private var appearanceObservation: NSKeyValueObservation?
+    /// The look the dot's icon was last drawn for; nil while there is no dot.
+    private var dotAppearance: NSAppearance.Name?
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -49,9 +51,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         accessibilityTimer?.tolerance = 1
         // The dot's icon is drawn for the menu bar's current light or dark look,
-        // so draw it again when that changes.
+        // so draw it again when that changes. With several displays, macOS also
+        // switches the look back and forth while it copies the icon to the other
+        // menu bars, and every new image makes it copy again. Compare the settled
+        // look, so that copying never sets a new image.
         appearanceObservation = statusItem.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.updateIcon() }
+            DispatchQueue.main.async {
+                guard let self, let drawn = self.dotAppearance,
+                      self.statusItem.button?.effectiveAppearance.name != drawn else { return }
+                self.updateIcon()
+            }
         }
         scheduleUpdateChecks()
 
@@ -286,6 +295,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let needsUser = updateWaiting || accessibilityNeeded
         button.image = MenuBarIcon.image(enabled: settings.enabled, needsUser: needsUser,
                                          appearance: button.effectiveAppearance)
+        dotAppearance = needsUser ? button.effectiveAppearance.name : nil
         // Dimming the button would dim the dot too, so the icon draws its own
         // off look while the dot is showing.
         button.appearsDisabled = !settings.enabled && !needsUser
