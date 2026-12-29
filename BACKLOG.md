@@ -2,6 +2,14 @@
 
 Work on OpenHaze that is understood well enough to start without digging back through old PRs. Items are ordered by how much it hurts to leave them undone, not by effort. Finished items are removed once the release that carries them ships. GitHub Issues are for anything that needs discussion with users; this file is the working queue.
 
+## B-17: Match the Mac permission steps to macOS 27.3
+
+- **Status:** open
+- **Size:** S
+- **Touches:** `macos/Sources/OpenHaze/OnboardingWindow.swift` (the "Accessibility access" text and the "Grant Accessibility Access" button), `macos/Sources/OpenHaze/StatusItemController.swift` (the "Set Up Accessibility Access…" item and the tooltip), `macos/README.md` (First run, Using it, Uninstall)
+- **Why:** macOS 27.3 keeps the Accessibility list for assistive tools such as screen readers, and other apps are allowed under Privacy & Security > System & App Protection Override (https://support.apple.com/en-us/149699). OpenHaze still tells people to look for Accessibility, so on 27.3 its steps lead to a list they can't find. Developers also report that the system prompt no longer appears there (https://developer.apple.com/forums/thread/860570). Not tested yet: whether allowing OpenHaze under the new page makes `AXIsProcessTrusted()` true. Risk: Apple warns that the full override lets an app read all your data and see every keystroke, so the text must not push people into it, and OpenHaze works without it. Fix this before the MacPip launch on 2027-01-19.
+- **Done when:** a hands-on test on macOS 27.3 shows which choice gives OpenHaze the access it uses, and the welcome window, the menu item, the tooltip and the README name the right page on 27.3 and on older versions.
+
 ## B-1: Prove the Windows upgrade over a running copy
 
 - **Status:** open
@@ -42,14 +50,6 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Why:** from 0.6.0 the Windows app updates itself, while the Mac app still sends people to the release page to download and drag in a new disk image. Risk: the app is ad-hoc signed, and a rebuilt copy loses its Accessibility grant (see `macos/README.md`), so an update that installs itself without saying so would leave OpenHaze running without that access.
 - **Done when:** the Mac app downloads the new disk image only after a yes, runs it only if its size and SHA-256 match the release, replaces itself and starts again, and tells the user how to grant Accessibility again if the update lost it.
 
-## B-13: Keep an open Settings window up to date on Windows
-
-- **Status:** open
-- **Size:** S
-- **Touches:** `windows/SettingsForm.cs` (`OnSettingsChanged`, which returns unless the theme changed; `enabledBox` and the intensity rows made by `AddIntensityRow`, which read the settings once when the window opens)
-- **Why:** a hotkey, the tray menu, the scroll wheel, a script or a link can change the haze while Settings is open, and the window keeps showing the old on or off state and intensity until it is reopened. Nothing is lost, because each control writes only its own value when it is moved, but the window can say the haze is on when it is off. Risk: setting a control from code fires its change handler, which saves and notifies again, so a careless refresh can loop or write back a rounded intensity.
-- **Done when:** with Settings open, changing the haze from a hotkey, the tray menu or `OpenHaze.exe off` updates the checkbox and sliders straight away, without saving again or changing the stored value.
-
 ## B-16: Stop reopening the Mac welcome window after Continue Without It
 
 - **Status:** open
@@ -73,6 +73,14 @@ Work on OpenHaze that is understood well enough to start without digging back th
 - **Touches:** `macos/Sources/OpenHaze/AppDelegate.swift` (`handle(_:)`, which reads `value` as `v > 1 ? v / 100 : v`), `macos/README.md`
 - **Why:** on Windows `openhaze://intensity?value=1` sets 1% and `value=0.6` is refused, while on the Mac `value=1` sets 100% and `value=0.6` sets 60%, so a link written for one platform does something else on the other. Risk: changing the Mac breaks existing Mac links that use fractions, so documenting the difference may be better than changing it.
 - **Done when:** the Mac reads `value` as a whole percentage from 0 to 100 like Windows, with the change in the CHANGELOG, or the Mac README says that it also accepts fractions and how it reads them.
+
+## B-18: Keep the red dot icon readable on every menu bar
+
+- **Status:** open
+- **Size:** S
+- **Touches:** `macos/Sources/OpenHaze/MenuBarIcon.swift` (`image(enabled:needsUser:appearance:)`), `macos/Sources/OpenHaze/StatusItemController.swift` (`updateIcon`)
+- **Why:** while the dot is showing, the icon is one image drawn for a single light or dark look. With two displays, one with a light menu bar and one with a dark one, both get the same image, so the windows in the icon can blend into one of the bars. The dot itself is still drawn. Risk: a fix that sets a new image for each menu bar could bring back the redraw loop fixed in 0.8.1.
+- **Done when:** with a light wallpaper on one display and a dark one on the other, the icon and its dot are easy to see on both, and the app stays idle.
 
 ## B-7: Clean the remaining em dashes
 
