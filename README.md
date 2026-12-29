@@ -70,6 +70,11 @@ The trick is the same on both platforms: full-screen, click-through overlay wind
 
 Inspired by, and a tribute to, [HazeOver by Pointum](https://hazeover.com). This project is a free, open-source alternative that reimplements the concept from scratch and shares no code or assets with the original. If you like the idea, buy HazeOver.
 
+**Contributors.** Thanks to the people whose code is part of OpenHaze:
+
+- [@miaomiao-wzs](https://github.com/miaomiao-wzs): stopped the Mac app dimming native full-screen apps ([#6](https://github.com/jay739/openhaze/pull/6)).
+- [@lufka](https://github.com/lufka): stopped the Mac menu bar icon redrawing in a loop ([#39](https://github.com/jay739/openhaze/pull/39)).
+
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately per [SECURITY.md](SECURITY.md).
