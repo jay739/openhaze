@@ -89,11 +89,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     // MARK: - Scrolling
 
-    /// False while the menu bar is hidden, for example by a full-screen app.
+    /// False where the menu bar is hidden, for example by a full-screen app.
     private var isPointerOverIcon: Bool {
-        guard let window = statusItem.button?.window,
-              window.occlusionState.contains(.visible) else { return false }
-        return NSMouseInRect(NSEvent.mouseLocation, window.frame, false)
+        guard let window = statusItem.button?.window else { return false }
+        return IconLocation.contains(NSEvent.mouseLocation, iconWindow: window)
     }
 
     private func adjustIntensity(with event: NSEvent) {
