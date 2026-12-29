@@ -110,4 +110,27 @@ expect("a page outside this repository falls back to the releases page",
 expect("malformed JSON is reported as unreadable", release(#"{"tag_name":"#) == .failure(.unreadableResponse))
 expect("a reply without a tag is reported as unreadable", release(#"{"message":"Not Found"}"#) == .failure(.unreadableResponse))
 expect("a tag that is not a version is reported as unreadable", release(#"{"tag_name":"nightly"}"#) == .failure(.unreadableResponse))
+// Accessibility access: only access to every app counts, and the page to allow it on.
+expect("access to one app only is not access",
+       !AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: false))
+expect("access to every app is access",
+       AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: true))
+expect("no access is not access",
+       !AccessibilityAccess.isGranted(trusted: false, trustedForAllApps: false))
+expect("before macOS 27.3, being trusted is enough",
+       AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: nil))
+expect("before macOS 27.3, not being trusted is not access",
+       !AccessibilityAccess.isGranted(trusted: false, trustedForAllApps: nil))
+func settingsPage(_ major: Int, _ minor: Int) -> String {
+    AccessibilityAccess.settingsPageName(
+        on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+}
+expect("macOS 26 and older name the page Accessibility",
+       settingsPage(14, 0) == "Accessibility" && settingsPage(26, 4) == "Accessibility")
+expect("macOS 27.0 to 27.2 name it Device Control and Data Access",
+       settingsPage(27, 0) == "Device Control and Data Access"
+           && settingsPage(27, 2) == "Device Control and Data Access")
+expect("macOS 27.3 and newer name it System & App Protection Override",
+       settingsPage(27, 3) == "System & App Protection Override"
+           && settingsPage(28, 0) == "System & App Protection Override")
 exit(failures == 0 ? 0 : 1)
