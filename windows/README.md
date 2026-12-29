@@ -42,6 +42,10 @@ same zero-dependency path CI uses to build the release installer.
 | **Hold Right Ctrl** on its own  | Reveal all windows until you let go          |
 | Click the desktop               | Haze fades out (configurable)                |
 
+If Windows 11 keeps the icon in the hidden icons popup, you can also scroll over
+the **^** arrow that opens it. To keep the icon on the taskbar instead, turn on
+OpenHaze under **Settings → Personalization → Taskbar → Other system tray icons**.
+
 ## The two-monitor modes (Settings → Monitors)
 
 - **Independent focus:** each monitor keeps its own top window bright.
