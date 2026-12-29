@@ -2,6 +2,13 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.8.1] - 2026-12-28
+
+Fixes a bug in 0.8.0 that kept a Mac's processor busy the whole time OpenHaze was running.
+
+- **The Mac menu bar icon no longer redraws in a loop.** In 0.8.0 the icon could redraw itself thousands of times a second, even with no red dot showing, and use most of a CPU core. It now redraws only when something about it changes. If you run 0.8.0 on a Mac, please update. Thanks to @lufka for finding this and contributing the fix (#39).
+- **An open Settings window stays up to date on Windows.** Turning the haze on or off, or changing its intensity, from the tray, a hotkey, the scroll wheel, a script or a link now shows in the Settings window straight away. Before, the window kept the values it had when it was opened, so it could say the haze was on when it was off.
+
 ## [0.8.0] - 2026-12-17
 
 The tray and menu bar icon now show when OpenHaze needs you, instead of relying on a notice that is easy to miss.
