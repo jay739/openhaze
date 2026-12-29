@@ -126,7 +126,7 @@ final class HazeEngine {
         // With AX events the poll is only a safety net; without them it is the
         // primary change detector, so it runs faster. Either way the work per
         // tick is a fraction of a millisecond.
-        let interval: TimeInterval = AXIsProcessTrusted() ? 0.4 : 0.15
+        let interval: TimeInterval = AccessibilityAccess.isGranted ? 0.4 : 0.15
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.recompute()
         }
@@ -332,8 +332,8 @@ final class HazeEngine {
     }
 
     /// If the active overlay ended up ABOVE its anchor (the anchor would be
-    /// dimmed), push it back underneath. Benign drift — extra windows sitting
-    /// above the overlay — is left alone to avoid re-ordering churn.
+    /// dimmed), push it back underneath. Benign drift (extra windows sitting
+    /// above the overlay) is left alone to avoid re-ordering churn.
     private func fixDriftIfNeeded(state: ScreenState, anchor: CGWindowID, snapshot: WindowSnapshot) {
         guard let anchorIndex = snapshot.index(of: anchor) else { return }
         let overlayID = CGWindowID(state.active.windowNumber)
