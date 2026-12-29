@@ -110,4 +110,18 @@ expect("a page outside this repository falls back to the releases page",
 expect("malformed JSON is reported as unreadable", release(#"{"tag_name":"#) == .failure(.unreadableResponse))
 expect("a reply without a tag is reported as unreadable", release(#"{"message":"Not Found"}"#) == .failure(.unreadableResponse))
 expect("a tag that is not a version is reported as unreadable", release(#"{"tag_name":"nightly"}"#) == .failure(.unreadableResponse))
+
+// Menu bar icon: its position on a display other than the one macOS reports.
+let mainScreen = NSRect(x: 0, y: 0, width: 1920, height: 1080)
+let icon = NSRect(x: 872, y: 1050, width: 38, height: 30)
+func iconFrame(on screen: NSRect, menuBarHeight: CGFloat = 30) -> NSRect {
+    IconLocation.frame(of: icon, from: mainScreen, to: screen, menuBarHeight: menuBarHeight)
+}
+expect("the icon stays where macOS reports it on its own display", iconFrame(on: mainScreen) == icon)
+expect("the icon is at the same place on a display of the same size",
+       iconFrame(on: NSRect(x: -1920, y: 0, width: 1920, height: 1080)) == NSRect(x: -1048, y: 1050, width: 38, height: 30))
+expect("the icon keeps its distance from the right edge of a narrower display",
+       iconFrame(on: NSRect(x: 1920, y: 360, width: 1280, height: 720)) == NSRect(x: 2152, y: 1050, width: 38, height: 30))
+expect("the icon fills a taller menu bar",
+       iconFrame(on: mainScreen, menuBarHeight: 38) == NSRect(x: 872, y: 1042, width: 38, height: 38))
 exit(failures == 0 ? 0 : 1)
