@@ -2,6 +2,13 @@
 
 All notable changes to **OpenHaze** are documented here. This project adheres to [Semantic Versioning](https://semver.org/), and every version has a [GitHub release](https://github.com/jay739/openhaze/releases) with downloads for macOS and Windows. From 0.3.0 on, each release also carries `SHA256SUMS.txt`.
 
+## [0.8.2] - 2026-12-28
+
+Scrolling over the Mac menu bar icon now works on macOS 27.3.
+
+- **Scroll over the Mac menu bar icon to change the haze.** On macOS 27.3 scrolling over the icon did nothing. It now changes the intensity, and OpenHaze needs no extra permission for it. With more than one display, it works on each display's menu bar. Thanks to @slrgt for asking for this (#40).
+- **The Windows app is unchanged.** Its README now explains that while the tray icon is hidden, you can also scroll over the **^** arrow.
+
 ## [0.8.1] - 2026-12-28
 
 Fixes a bug in 0.8.0 that kept a Mac's processor busy the whole time OpenHaze was running.

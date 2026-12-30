@@ -11,7 +11,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private var toggleItem: NSMenuItem!
     private var slider: NSSlider!
     private var valueLabel: NSTextField!
-    private var scrollMonitor: Any?
+    private var scrollMonitors: [Any?] = []
     private var cancellables = Set<AnyCancellable>()
     private var updateItem: NSMenuItem!
     private var updateSeparator: NSMenuItem!
@@ -63,15 +63,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         scheduleUpdateChecks()
 
-        // Scrolling over the menu bar icon adjusts intensity (like HazeOver).
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            guard let self, let button = self.statusItem.button,
-                  event.window === button.window else { return event }
-            let direction: Double = event.isDirectionInvertedFromDevice ? -1 : 1
-            let delta = event.scrollingDeltaY * direction
-            self.settings.setCurrentIntensity(self.settings.currentIntensity + delta * 0.01)
-            return nil
-        }
+        // Scrolling over the menu bar icon adjusts intensity (like HazeOver). On
+        // macOS 27.3 a scroll over the icon doesn't arrive as one of the app's own
+        // events, so also watch the scrolls that go elsewhere.
+        scrollMonitors = [
+            NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, let button = self.statusItem.button,
+                      event.window === button.window else { return event }
+                self.adjustIntensity(with: event)
+                return nil
+            },
+            NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, self.isPointerOverIcon else { return }
+                self.adjustIntensity(with: event)
+            },
+        ]
 
         settings.objectWillChange
             .receive(on: DispatchQueue.main)
@@ -79,6 +85,20 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 DispatchQueue.main.async { self?.updateIcon() }
             }
             .store(in: &cancellables)
+    }
+
+    // MARK: - Scrolling
+
+    /// False where the menu bar is hidden, for example by a full-screen app.
+    private var isPointerOverIcon: Bool {
+        guard let window = statusItem.button?.window else { return false }
+        return IconLocation.contains(NSEvent.mouseLocation, iconWindow: window)
+    }
+
+    private func adjustIntensity(with event: NSEvent) {
+        let direction: Double = event.isDirectionInvertedFromDevice ? -1 : 1
+        let delta = event.scrollingDeltaY * direction
+        settings.setCurrentIntensity(settings.currentIntensity + delta * 0.01)
     }
 
     // MARK: - Menu
