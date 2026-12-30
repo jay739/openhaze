@@ -16,6 +16,14 @@ enum AccessibilityAccess {
         trusted && (trustedForAllApps ?? true)
     }
 
+    /// Whether to put the dot on the menu bar icon. From macOS 27.3 the access also
+    /// lets an app read all of the user's data, so ask only people who had given it.
+    static func needsUser(granted: Bool, wasGranted: Bool, declined: Bool,
+                          on version: OperatingSystemVersion) -> Bool {
+        guard !granted, !declined else { return false }
+        return wasGranted || (version.majorVersion, version.minorVersion) < (27, 3)
+    }
+
     /// The page in System Settings > Privacy & Security where people allow it.
     static var settingsPageName: String {
         settingsPageName(on: ProcessInfo.processInfo.operatingSystemVersion)

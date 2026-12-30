@@ -23,11 +23,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     private var accessibilityItem: NSMenuItem!
     private var accessibilityTimer: Timer?
-    /// Access is missing and the user hasn't chosen to go without it.
+    /// Access is missing and the user should know; see `AccessibilityAccess.needsUser`.
     private var accessibilityNeeded = false {
         didSet {
             guard accessibilityNeeded != oldValue else { return }
             accessibilityItem.isHidden = !accessibilityNeeded
+            accessibilityItem.title = settings.accessibilityWasGranted
+                ? "Fix Accessibility Access…" : "Set Up Accessibility Access…"
             updateIcon()
         }
     }
@@ -220,9 +222,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func checkAccessibility() {
-        let trusted = AXIsProcessTrusted()
-        if trusted && settings.accessibilityDeclined { settings.accessibilityDeclined = false }
-        accessibilityNeeded = !trusted && !settings.accessibilityDeclined
+        let granted = AccessibilityAccess.isGranted
+        if granted {
+            if !settings.accessibilityWasGranted { settings.accessibilityWasGranted = true }
+            if settings.accessibilityDeclined { settings.accessibilityDeclined = false }
+        }
+        accessibilityNeeded = AccessibilityAccess.needsUser(
+            granted: granted, wasGranted: settings.accessibilityWasGranted,
+            declined: settings.accessibilityDeclined,
+            on: ProcessInfo.processInfo.operatingSystemVersion)
     }
 
     // MARK: - Updates
@@ -321,7 +329,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if updateWaiting {
             button.toolTip = "OpenHaze: an update is waiting in the menu"
         } else if accessibilityNeeded {
-            button.toolTip = "OpenHaze: Accessibility access needs setting up, see the menu"
+            button.toolTip = settings.accessibilityWasGranted
+                ? "OpenHaze: Accessibility access stopped working, see the menu"
+                : "OpenHaze: Accessibility access needs setting up, see the menu"
         } else {
             button.toolTip = "OpenHaze: click for controls, scroll to adjust intensity, ⌥-click to toggle"
         }

@@ -133,6 +133,18 @@ expect("macOS 27.0 to 27.2 name it Device Control and Data Access",
 expect("macOS 27.3 and newer name it System & App Protection Override",
        settingsPage(27, 3) == "System & App Protection Override"
            && settingsPage(28, 0) == "System & App Protection Override")
+func needsUser(granted: Bool = false, wasGranted: Bool = false, declined: Bool = false,
+               _ major: Int, _ minor: Int) -> Bool {
+    AccessibilityAccess.needsUser(granted: granted, wasGranted: wasGranted, declined: declined,
+        on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+}
+expect("new users on macOS 27.3 and newer get no dot", !needsUser(27, 3) && !needsUser(28, 0))
+expect("new users before macOS 27.3 get the dot", needsUser(26, 4) && needsUser(27, 2))
+expect("losing access brings the dot on every version",
+       needsUser(wasGranted: true, 26, 4) && needsUser(wasGranted: true, 27, 3))
+expect("no dot while access works", !needsUser(granted: true, wasGranted: true, 27, 3))
+expect("choosing to go without access clears the dot",
+       !needsUser(declined: true, 26, 4) && !needsUser(wasGranted: true, declined: true, 27, 3))
 
 // Menu bar icon: its position on a display other than the one macOS reports.
 let mainScreen = NSRect(x: 0, y: 0, width: 1920, height: 1080)

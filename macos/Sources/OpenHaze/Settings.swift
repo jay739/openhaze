@@ -76,6 +76,12 @@ final class Settings: ObservableObject {
         set { d.set(newValue, forKey: "accessibilityDeclined") }
     }
 
+    /// OpenHaze has had Accessibility access before, so not having it now means it was lost.
+    var accessibilityWasGranted: Bool {
+        get { d.bool(forKey: "accessibilityWasGranted") }
+        set { d.set(newValue, forKey: "accessibilityWasGranted") }
+    }
+
     // MARK: derived
 
     var isDarkAppearance: Bool {
