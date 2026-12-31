@@ -110,6 +110,41 @@ expect("a page outside this repository falls back to the releases page",
 expect("malformed JSON is reported as unreadable", release(#"{"tag_name":"#) == .failure(.unreadableResponse))
 expect("a reply without a tag is reported as unreadable", release(#"{"message":"Not Found"}"#) == .failure(.unreadableResponse))
 expect("a tag that is not a version is reported as unreadable", release(#"{"tag_name":"nightly"}"#) == .failure(.unreadableResponse))
+// Accessibility access: only access to every app counts, and the page to allow it on.
+expect("access to one app only is not access",
+       !AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: false))
+expect("access to every app is access",
+       AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: true))
+expect("no access is not access",
+       !AccessibilityAccess.isGranted(trusted: false, trustedForAllApps: false))
+expect("before macOS 27.3, being trusted is enough",
+       AccessibilityAccess.isGranted(trusted: true, trustedForAllApps: nil))
+expect("before macOS 27.3, not being trusted is not access",
+       !AccessibilityAccess.isGranted(trusted: false, trustedForAllApps: nil))
+func settingsPage(_ major: Int, _ minor: Int) -> String {
+    AccessibilityAccess.settingsPageName(
+        on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+}
+expect("macOS 26 and older name the page Accessibility",
+       settingsPage(14, 0) == "Accessibility" && settingsPage(26, 4) == "Accessibility")
+expect("macOS 27.0 to 27.2 name it Device Control and Data Access",
+       settingsPage(27, 0) == "Device Control and Data Access"
+           && settingsPage(27, 2) == "Device Control and Data Access")
+expect("macOS 27.3 and newer name it System & App Protection Override",
+       settingsPage(27, 3) == "System & App Protection Override"
+           && settingsPage(28, 0) == "System & App Protection Override")
+func needsUser(granted: Bool = false, wasGranted: Bool = false, declined: Bool = false,
+               _ major: Int, _ minor: Int) -> Bool {
+    AccessibilityAccess.needsUser(granted: granted, wasGranted: wasGranted, declined: declined,
+        on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+}
+expect("new users on macOS 27.3 and newer get no dot", !needsUser(27, 3) && !needsUser(28, 0))
+expect("new users before macOS 27.3 get the dot", needsUser(26, 4) && needsUser(27, 2))
+expect("losing access brings the dot on every version",
+       needsUser(wasGranted: true, 26, 4) && needsUser(wasGranted: true, 27, 3))
+expect("no dot while access works", !needsUser(granted: true, wasGranted: true, 27, 3))
+expect("choosing to go without access clears the dot",
+       !needsUser(declined: true, 26, 4) && !needsUser(wasGranted: true, declined: true, 27, 3))
 
 // Menu bar icon: its position on a display other than the one macOS reports.
 let mainScreen = NSRect(x: 0, y: 0, width: 1920, height: 1080)

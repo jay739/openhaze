@@ -101,7 +101,7 @@ final class FocusTracker {
         guard pid != observedPID else { return }
         detachObserver()
         observedPID = pid
-        guard pid > 0, AXIsProcessTrusted() else { return }
+        guard pid > 0, AccessibilityAccess.isGranted else { return }
 
         var obs: AXObserver?
         guard AXObserverCreate(pid, focusTrackerAXCallback, &obs) == .success, let obs else { return }
@@ -126,7 +126,7 @@ final class FocusTracker {
     /// Read the window ID and native fullscreen state from the same AX window.
     /// The ID can be unavailable while switching Spaces; fullscreen is still useful.
     func focusedWindow() -> (id: CGWindowID?, isFullscreen: Bool)? {
-        guard AXIsProcessTrusted() else { return nil }
+        guard AccessibilityAccess.isGranted else { return nil }
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
         guard pid > 0 else { return nil }
         let appEl = AXUIElementCreateApplication(pid)

@@ -11,12 +11,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotkeyManager.shared.start()
 
         OnboardingWindowController.shared.onGranted = { [weak self] in
-            self?.engine.accessibilityGranted()
+            self?.engine.accessibilityChanged()
+        }
+        statusItemController.onAccessibilityChange = { [weak self] in
+            self?.engine.accessibilityChanged()
         }
 
         engine.start()
 
-        if !AXIsProcessTrusted() {
+        // Granting access clears the choice to go without it, so this also opens
+        // after access was lost.
+        if !AccessibilityAccess.isGranted && !settings.accessibilityDeclined {
             OnboardingWindowController.shared.show()
         }
     }
