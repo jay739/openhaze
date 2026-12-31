@@ -114,8 +114,8 @@ final class HazeEngine {
         recompute()
     }
 
-    /// Called when Accessibility access was just granted.
-    func accessibilityGranted() {
+    /// Called when Accessibility access was just granted or lost.
+    func accessibilityChanged() {
         tracker.refreshTrust()
         restartPolling()
         scheduleRecompute()

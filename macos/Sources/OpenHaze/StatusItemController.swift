@@ -23,6 +23,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
     private var accessibilityItem: NSMenuItem!
     private var accessibilityTimer: Timer?
+    private var accessibilityGranted: Bool?
+    /// Called when Accessibility access is granted or lost while OpenHaze runs.
+    var onAccessibilityChange: (() -> Void)?
     /// Access is missing and the user should know; see `AccessibilityAccess.needsUser`.
     private var accessibilityNeeded = false {
         didSet {
@@ -231,6 +234,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             granted: granted, wasGranted: settings.accessibilityWasGranted,
             declined: settings.accessibilityDeclined,
             on: ProcessInfo.processInfo.operatingSystemVersion)
+        if let before = accessibilityGranted, before != granted { onAccessibilityChange?() }
+        accessibilityGranted = granted
     }
 
     // MARK: - Updates
